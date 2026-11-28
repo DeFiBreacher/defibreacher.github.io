@@ -1732,6 +1732,7 @@
     <div class="stx-topbar"><span class="stx-exchange">Audit Exchange &mdash; SEC:RESEARCH</span><span class="stx-live"><span class="stx-live-dot"></span>Live</span></div>
     <div class="stx-scroll-wrap"><div class="stx-track" id="stxTrack"></div></div>
     <div class="stx-cards-grid" id="stxCards"></div>
+    <div class="stx-mdetail" id="stxMDetail" aria-live="polite"></div>
     <div class="stx-bottombar"><span>Click card to inspect</span><span id="stxClock"></span></div>
   </div>
 </div>
@@ -1775,6 +1776,13 @@
   0%   { transform: rotateY(0deg); }
   100% { transform: rotateY(360deg); }
 }
+/* phones: no globe, so the ring is tilted a little to read as an oval of logos
+   instead of a flat row where they all overlap */
+#dfb-scene.dfb-noglobe #dfb-carousel { animation-name: dfb-spin-tilt; }
+@keyframes dfb-spin-tilt {
+  0%   { transform: rotateX(-14deg) rotateY(0deg); }
+  100% { transform: rotateX(-14deg) rotateY(360deg); }
+}
 /* The globe lives INSIDE the carousel's 3D space, at its centre. It is counter-rotated so it
    always faces you: logos on the near half pass in front of it, logos on the far half pass behind it. */
 #dfb-globe-wrap {
@@ -1788,14 +1796,15 @@
   100% { transform: translate(-50%, -50%) rotateY(-360deg); }
 }
 .dfb-c-item {
-  position: absolute; width: 72px; height: 72px;
-  left: 0; top: 0;
+  position: absolute; width: var(--logo, 72px); height: var(--logo, 72px);
+  /* centre every logo on the ring's centre (36px), whatever its size */
+  left: calc(36px - var(--logo, 72px) / 2); top: calc(36px - var(--logo, 72px) / 2);
   transform-style: preserve-3d;
 }
 /* Each logo is counter-rotated against its own angle and the carousel's spin, so it always faces you
    (otherwise the far-half logos would be seen from behind). */
 .dfb-face {
-  position: relative; width: 72px; height: 72px;
+  position: relative; width: var(--logo, 72px); height: var(--logo, 72px);
   display: flex; flex-direction: column; align-items: center;
   animation: dfb-face 20s linear infinite;
 }
@@ -1804,14 +1813,14 @@
   100% { transform: rotateY(calc(var(--a) * -1deg - 360deg)); }
 }
 .dfb-c-icon {
-  width: 72px; height: 72px; border-radius: 50%;
+  width: var(--logo, 72px); height: var(--logo, 72px); border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--dfb-fg) 5%, transparent);
   border: 1px solid color-mix(in srgb, var(--dfb-accent) 22%, transparent);
   overflow: hidden; transition: border-color 0.3s, box-shadow 0.3s;
 }
 .dfb-c-icon img {
-  width: 72px; height: 72px;
+  width: var(--logo, 72px); height: var(--logo, 72px);
   object-fit: contain; border-radius: 50%;
     will-change: transform;
   backface-visibility: hidden;
@@ -1824,7 +1833,7 @@
 .dfb-c-name {
   font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
   color: var(--cc); white-space: nowrap;
-  position: absolute; top: 80px; left: 50%;
+  position: absolute; top: calc(var(--logo, 72px) + 8px); left: 50%;
   transform: translateX(-50%);
   opacity: 0; transition: opacity 0.25s;
   pointer-events: none;
@@ -1865,13 +1874,23 @@
 
   var carousel = document.getElementById('dfb-carousel');
   var count    = tools.length;
-  var radius = Math.round((72 / 2) / Math.tan(Math.PI / count)) + 110;
+  var items    = [];
+
+  /* the ring's size now follows the globe (set by the globe script below):
+     on desktop it is exactly as before; on phones it shrinks to sit around the globe */
+  window.dfbPlaceRing = function (radius, logo) {
+    carousel.style.setProperty('--logo', logo + 'px');
+    items.forEach(function (item) {
+      item.style.transform = 'rotateY(' + item._angle + 'deg) translateZ(' + radius + 'px)';
+    });
+  };
 
   tools.forEach(function(t, i) {
     var angle = (360 / count) * i;
     var item  = document.createElement('div');
     item.className = 'dfb-c-item';
-    item.style.transform = 'rotateY(' + angle + 'deg) translateZ(' + radius + 'px)';
+    item._angle = angle;
+    items.push(item);
     item.style.setProperty('--a', angle);
     item.style.setProperty('--cc', t.color);
     item.style.setProperty('--cc-shadow', t.color + '55');
@@ -1921,9 +1940,31 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches, ang = -0.35, last = performance.now(), lastDraw = 0;
   var ema = 6, gap = 32, thin = 1;
 
-  // cheap: set the section/globe box immediately so the page layout never jumps
+  /* cheap: set the section/globe box immediately so the page layout never jumps.
+     Also sizes the ring of logos to the globe: on wide screens this gives the same
+     ring as before (radius ~301px, 72px logos); on phones the logos get smaller
+     (52px) and the ring tightens so it sits around the globe instead of overflowing. */
+  /* phones (under 600px wide): no globe, just the ring of logos.
+     The globe is hidden and its map data is never downloaded. */
+  function isPhone() { return scene.clientWidth < 600; }
   function layout() {
-    R = Math.max(110, Math.min(225, scene.clientWidth * 0.26));
+    var W = scene.clientWidth;
+    var logo = W < 600 ? 52 : 72;
+    if (W < 600) {
+      wrap.style.display = 'none';
+      scene.classList.add('dfb-noglobe');
+      var pr = Math.round(Math.min(170, W / 2 - logo / 2 - 14));
+      if (window.dfbPlaceRing) window.dfbPlaceRing(pr, logo);
+      scene.style.height = Math.round(logo * 1.5 + pr * 2 * 0.24 + 40) + 'px';
+      return 0;
+    }
+    wrap.style.display = '';
+    scene.classList.remove('dfb-noglobe');
+    R = Math.max(110, Math.min(225, W * 0.26));
+    var ringMax = W / 2 - logo / 2 - 10;
+    var ring = Math.min(Math.round(R * 1.34), Math.round(ringMax));
+    if (ring < R + 14) R = Math.max(80, ring - 14);
+    if (window.dfbPlaceRing) window.dfbPlaceRing(ring, logo);
     var d = Math.round(R * 2 * 1.19) + 2;
     wrap.style.width = d + 'px'; wrap.style.height = d + 'px';
     scene.style.height = Math.round(d + 80) + 'px';
@@ -2004,6 +2045,7 @@
 
   function buffers() {
     var d = layout();
+    if (!d) return;
     cv.width = Math.round(d * dpr); cv.height = Math.round(d * dpr);
     if (glc) { glc.width = Math.round(cv.width * GLS); glc.height = glc.width; }
     atmo = document.createElement('canvas'); atmo.width = cv.width; atmo.height = cv.height;
@@ -2016,6 +2058,7 @@
 
   function draw(now) {
     requestAnimationFrame(draw);
+    if (wrap.style.display === 'none') return;
     if (!vis || document.hidden || scrolling) { last = now; return; }
     if (now - lastDraw < gap) return;
     lastDraw = now;
@@ -2077,7 +2120,7 @@
   }
 
   function start() {
-    if (started) return; started = true;
+    if (started || isPhone()) return; started = true;
     function go() { build(); initGL(); buffers(); requestAnimationFrame(draw); }
     if (window.DFB_GLOBE) { go(); return; }
     var sc = document.createElement('script');
@@ -2086,7 +2129,7 @@
   }
 
   var rt = 0;
-  window.addEventListener('resize', function() { clearTimeout(rt); rt = setTimeout(function() { if (started) buffers(); else layout(); }, 120); });
+  window.addEventListener('resize', function() { clearTimeout(rt); rt = setTimeout(function() { if (started) buffers(); else { layout(); if (vis) start(); } }, 120); });
   window.addEventListener('scroll', function() { scrolling = true; clearTimeout(scrollT); scrollT = setTimeout(function() { scrolling = false; }, 180); }, { passive: true });
 
   if ('IntersectionObserver' in window) {
@@ -2198,6 +2241,27 @@
 .stx-card-label{min-height:2.7em}
 
 .stx-outer,.stx-outer *,.stx-outer *::before,.stx-outer *::after{box-sizing:content-box}
+
+/* ── phones: all four stats at once in a 2x2 grid; the tapped card's
+   meter + details show in one strip underneath ── */
+.stx-mdetail{display:none}
+@media(max-width:699px){
+.stx-cards-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));flex-direction:unset;height:auto!important}
+.stx-card{flex:none;padding:14px 14px 12px;border-right:1px solid var(--stx-line-soft);border-bottom:1px solid var(--stx-line-soft)}
+.stx-card:nth-child(2n){border-right:none}
+.stx-card:nth-child(n+3){border-bottom:none}
+.stx-card-sym{font-size:10px;margin-bottom:6px}
+.stx-card-price{font-size:1.85rem;margin-bottom:6px}
+.stx-card-label{font-size:12px;min-height:2.6em;margin-bottom:0}
+.stx-chart{height:34px;margin-top:8px}
+.stx-card .stx-meter,.stx-card .stx-card-detail{display:none}
+.stx-mdetail{display:block;padding:14px 16px 16px;border-top:1px solid var(--stx-line-soft);background:linear-gradient(180deg,rgba(86,182,194,.05),transparent)}
+.stx-mdetail .stx-meter{margin-top:0}
+.stx-mdetail .stx-card-detail{display:flex;max-height:none;opacity:1;margin-top:14px;gap:12px 28px}
+.stx-mdetail .stx-detail-v{font-size:14px}
+.stx-mdetail-in{animation:stxFade .3s ease both}
+.stx-bottombar span:first-child::after{content:""}
+}
 </style>
 
 <style>
@@ -2302,7 +2366,11 @@
     if(m.chips)h+='<div class="stx-chips">'+m.chips.map(function(c){return '<span class="stx-chip">'+c+'</span>'}).join("")+'</div>';
     return h+'</div>'}
   var cards=document.getElementById("stxCards"),els=[];
-  function select(i){els.forEach(function(c,j){c.classList.toggle("stx-selected",j===i);c.setAttribute("aria-expanded",j===i)})}
+  var mdet=document.getElementById("stxMDetail");
+  function select(i){els.forEach(function(c,j){c.classList.toggle("stx-selected",j===i);c.setAttribute("aria-expanded",j===i)});
+    if(mdet&&els[i]){var c=els[i],m=c.querySelector(".stx-meter"),d=c.querySelector(".stx-card-detail");
+      mdet.style.setProperty("--stx-accent",c.style.getPropertyValue("--stx-accent"));
+      mdet.innerHTML='<div class="stx-mdetail-in">'+(m?m.outerHTML:"")+(d?d.outerHTML:"")+'</div>'}}
   stats.forEach(function(s,i){
     var el=document.createElement("div");
     el.className="stx-card";el.tabIndex=0;el.setAttribute("role","button");
@@ -2315,6 +2383,7 @@
   });
   select(0);
   function lockHeight(){
+    if(window.matchMedia&&matchMedia("(max-width:699px)").matches){cards.style.height="";return}
     var cl=cards.cloneNode(true),max=0;
     cl.removeAttribute("id");cl.classList.add("stx-nomo");
     cl.style.cssText="position:absolute;visibility:hidden;left:-9999px;top:0;height:auto;min-height:0;width:"+cards.offsetWidth+"px";
@@ -2870,7 +2939,8 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
-#panel-wrapper .custom-panel .panel-heading { color: var(--k) !important; }
+#panel-wrapper .custom-panel .panel-heading,
+#main-content .custom-panel .panel-heading { color: var(--k) !important; }
 .panel-heading::before,
 .panel-heading::after { content: none; }
 .panel-ico {
@@ -3087,6 +3157,43 @@
 .tool-badge:hover .tb-emoji { transform: scale(1.15) rotate(-6deg); }
 .tool-badge:focus-visible { outline: 2px solid var(--gc); outline-offset: 2px; }
 
+/* ── Phones and tablets ──
+   Chirpy hides the whole right panel below 1200px. Bring it back there, but only
+   this custom panel (trending tags, recently updated and the post TOC stay hidden
+   like before). It sits under the page content, above the footer. */
+@media (max-width: 1199px) {
+  #panel-wrapper {
+    display: block !important;
+    width: 100%;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    margin-top: 1.5rem;
+  }
+  #panel-wrapper > :not(.access) { display: none !important; }
+  #panel-wrapper .access {
+    position: static !important;
+    top: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .panel-scroll { max-height: none; overflow: visible; }
+
+  /* home page: the panel is moved above "Breacher Writes" (script below),
+     so the empty panel area at the bottom is hidden */
+  html.dfb-panel-moved #panel-wrapper { display: none !important; }
+  #main-content > .custom-panel,
+  #main-content .custom-panel.is-moved { margin: 1.5rem 0 0.5rem; }
+}
+/* tablets: quote and tip side by side, tools full width underneath */
+@media (min-width: 700px) and (max-width: 1199px) {
+  .panel-scroll {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .tools-panel { grid-column: 1 / -1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel-section { animation: none; }
   .quote-text, .quote-author, .tip-text, .refresh-btn i, .tb-emoji, .tool-badge, .tool-badge::before, .tool-badge::after { transition: none; }
@@ -3174,6 +3281,30 @@ function newTip(instant) {
       if (s.t >= s.ms) { s.t = 0; s.next(); }
     });
   }, 100);
+})();
+
+/* phones and tablets: on the home page, put the panel just above "Breacher Writes".
+   On desktop it goes back to the right column. Other pages are unchanged. */
+(function () {
+  var panel = document.querySelector('.custom-panel');
+  var home = panel && panel.parentNode;
+  if (!panel || !window.matchMedia) return;
+  var mq = window.matchMedia('(max-width: 1199px)');
+  function place() {
+    var bw = document.querySelector('.bw-head');
+    if (mq.matches && bw) {
+      if (panel.nextElementSibling !== bw) bw.parentNode.insertBefore(panel, bw);
+      panel.classList.add('is-moved');
+      document.documentElement.classList.add('dfb-panel-moved');
+    } else if (panel.parentNode !== home) {
+      home.appendChild(panel);
+      panel.classList.remove('is-moved');
+      document.documentElement.classList.remove('dfb-panel-moved');
+    }
+  }
+  place();
+  if (mq.addEventListener) mq.addEventListener('change', place);
+  else if (mq.addListener) mq.addListener(place);
 })();
 
 Promise.all([
@@ -4367,6 +4498,25 @@ Promise.all([
       el.setAttribute('data-text', txt);
       el.innerHTML = html;
       el.classList.add('dt-ready');
+
+      /* phones: shrink the title just enough to fit on one line */
+      function fit() {
+        el.style.fontSize = '';
+        var par = el.parentElement, box = 0;
+        if (par) {
+          var ps = window.getComputedStyle(par);
+          box = par.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+        }
+        var w = el.scrollWidth;
+        if (box && w > box) {
+          var fs = parseFloat(window.getComputedStyle(el).fontSize);
+          el.style.fontSize = Math.floor(fs * box / w * 0.96) + 'px';
+        }
+      }
+      fit();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      var fitT;
+      window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fit, 120); });
 
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

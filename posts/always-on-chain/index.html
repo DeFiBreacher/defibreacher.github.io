@@ -2362,7 +2362,8 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
-#panel-wrapper .custom-panel .panel-heading { color: var(--k) !important; }
+#panel-wrapper .custom-panel .panel-heading,
+#main-content .custom-panel .panel-heading { color: var(--k) !important; }
 .panel-heading::before,
 .panel-heading::after { content: none; }
 .panel-ico {
@@ -2579,6 +2580,43 @@
 .tool-badge:hover .tb-emoji { transform: scale(1.15) rotate(-6deg); }
 .tool-badge:focus-visible { outline: 2px solid var(--gc); outline-offset: 2px; }
 
+/* ── Phones and tablets ──
+   Chirpy hides the whole right panel below 1200px. Bring it back there, but only
+   this custom panel (trending tags, recently updated and the post TOC stay hidden
+   like before). It sits under the page content, above the footer. */
+@media (max-width: 1199px) {
+  #panel-wrapper {
+    display: block !important;
+    width: 100%;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    margin-top: 1.5rem;
+  }
+  #panel-wrapper > :not(.access) { display: none !important; }
+  #panel-wrapper .access {
+    position: static !important;
+    top: auto !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .panel-scroll { max-height: none; overflow: visible; }
+
+  /* home page: the panel is moved above "Breacher Writes" (script below),
+     so the empty panel area at the bottom is hidden */
+  html.dfb-panel-moved #panel-wrapper { display: none !important; }
+  #main-content > .custom-panel,
+  #main-content .custom-panel.is-moved { margin: 1.5rem 0 0.5rem; }
+}
+/* tablets: quote and tip side by side, tools full width underneath */
+@media (min-width: 700px) and (max-width: 1199px) {
+  .panel-scroll {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .tools-panel { grid-column: 1 / -1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel-section { animation: none; }
   .quote-text, .quote-author, .tip-text, .refresh-btn i, .tb-emoji, .tool-badge, .tool-badge::before, .tool-badge::after { transition: none; }
@@ -2666,6 +2704,30 @@ function newTip(instant) {
       if (s.t >= s.ms) { s.t = 0; s.next(); }
     });
   }, 100);
+})();
+
+/* phones and tablets: on the home page, put the panel just above "Breacher Writes".
+   On desktop it goes back to the right column. Other pages are unchanged. */
+(function () {
+  var panel = document.querySelector('.custom-panel');
+  var home = panel && panel.parentNode;
+  if (!panel || !window.matchMedia) return;
+  var mq = window.matchMedia('(max-width: 1199px)');
+  function place() {
+    var bw = document.querySelector('.bw-head');
+    if (mq.matches && bw) {
+      if (panel.nextElementSibling !== bw) bw.parentNode.insertBefore(panel, bw);
+      panel.classList.add('is-moved');
+      document.documentElement.classList.add('dfb-panel-moved');
+    } else if (panel.parentNode !== home) {
+      home.appendChild(panel);
+      panel.classList.remove('is-moved');
+      document.documentElement.classList.remove('dfb-panel-moved');
+    }
+  }
+  place();
+  if (mq.addEventListener) mq.addEventListener('change', place);
+  else if (mq.addListener) mq.addListener(place);
 })();
 
 Promise.all([
@@ -3947,6 +4009,25 @@ Promise.all([
       el.setAttribute('data-text', txt);
       el.innerHTML = html;
       el.classList.add('dt-ready');
+
+      /* phones: shrink the title just enough to fit on one line */
+      function fit() {
+        el.style.fontSize = '';
+        var par = el.parentElement, box = 0;
+        if (par) {
+          var ps = window.getComputedStyle(par);
+          box = par.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+        }
+        var w = el.scrollWidth;
+        if (box && w > box) {
+          var fs = parseFloat(window.getComputedStyle(el).fontSize);
+          el.style.fontSize = Math.floor(fs * box / w * 0.96) + 'px';
+        }
+      }
+      fit();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+      var fitT;
+      window.addEventListener('resize', function () { clearTimeout(fitT); fitT = setTimeout(fit, 120); });
 
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
