@@ -855,6 +855,41 @@
   </div>
   <!-- .sidebar-bottom -->
 </aside>
+<style>
+  /* ── Phone sidebar: links always visible ──
+     Below 850px the sidebar is a slide-out panel. Its height:100% can be taller
+     than the visible screen (the browser's own bars cover the bottom), which hid
+     the links. Now it is exactly the visible screen height, it never scrolls as a
+     whole, the links sit at its bottom, and only the menu scrolls if it must. */
+  @media (max-width: 849px) {
+    #sidebar {
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-height: 100dvh;
+      overflow: hidden !important;
+    }
+    #sidebar > * { flex-shrink: 0; }
+    #sidebar > nav {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #sidebar > nav::-webkit-scrollbar { display: none; }
+    #sidebar #avatar { width: 5.5rem !important; height: 5.5rem !important; }
+    #sidebar .site-title { font-size: 1.25rem !important; margin-top: 0.6rem; }
+    #sidebar ul li.nav-item a.nav-link { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+    #sidebar .sidebar-bottom {
+      position: relative;
+      z-index: 2;
+      margin-top: 0 !important;
+      padding-top: 0.8rem !important;
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;
+      border-top: 1px solid var(--dfb-border);
+    }
+  }
+</style>
+
 <!-- #sidebar -->
 
 

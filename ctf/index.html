@@ -48,15 +48,15 @@
 <meta property="og:url" content="https://defibreacher.github.io/ctf/" />
 <meta property="og:site_name" content="DeFiBreacher" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-11-28T23:58:21+05:30" />
-<meta property="article:modified_time" content="2026-11-28T23:58:21+05:30" />
+<meta property="article:published_time" content="2026-11-29T00:05:47+05:30" />
+<meta property="article:modified_time" content="2026-11-29T00:05:47+05:30" />
 <meta property="og:image" content="https://defibreacher.github.io/assets/img/avatar.png" /><meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/avatar.png" />
 <meta name="twitter:title" content="CTF" />
 <meta name="twitter:site" content="@DeFiBreacher" />
 <meta name="google-site-verification" content="AWH-O1TYPI4cPc4Vd_-NJNQY-JQhg17ww3H0r8wzvrY" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-28T23:58:21+05:30","datePublished":"2026-11-28T23:58:21+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"CTF","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/ctf/"},"url":"https://defibreacher.github.io/ctf/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-29T00:05:47+05:30","datePublished":"2026-11-29T00:05:47+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"CTF","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/ctf/"},"url":"https://defibreacher.github.io/ctf/"}</script>
 <!-- End Jekyll SEO tag -->
 
 
@@ -811,6 +811,41 @@
   </div>
   <!-- .sidebar-bottom -->
 </aside>
+<style>
+  /* ── Phone sidebar: links always visible ──
+     Below 850px the sidebar is a slide-out panel. Its height:100% can be taller
+     than the visible screen (the browser's own bars cover the bottom), which hid
+     the links. Now it is exactly the visible screen height, it never scrolls as a
+     whole, the links sit at its bottom, and only the menu scrolls if it must. */
+  @media (max-width: 849px) {
+    #sidebar {
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-height: 100dvh;
+      overflow: hidden !important;
+    }
+    #sidebar > * { flex-shrink: 0; }
+    #sidebar > nav {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    #sidebar > nav::-webkit-scrollbar { display: none; }
+    #sidebar #avatar { width: 5.5rem !important; height: 5.5rem !important; }
+    #sidebar .site-title { font-size: 1.25rem !important; margin-top: 0.6rem; }
+    #sidebar ul li.nav-item a.nav-link { padding-top: 0.5rem !important; padding-bottom: 0.5rem !important; }
+    #sidebar .sidebar-bottom {
+      position: relative;
+      z-index: 2;
+      margin-top: 0 !important;
+      padding-top: 0.8rem !important;
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px)) !important;
+      border-top: 1px solid var(--dfb-border);
+    }
+  }
+</style>
+
 <!-- #sidebar -->
 
 
