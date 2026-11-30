@@ -48,15 +48,15 @@
 <meta property="og:url" content="https://defibreacher.github.io/ctf/" />
 <meta property="og:site_name" content="DeFiBreacher" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-11-30T09:25:13+05:30" />
-<meta property="article:modified_time" content="2026-11-30T09:25:13+05:30" />
+<meta property="article:published_time" content="2026-11-30T09:54:38+05:30" />
+<meta property="article:modified_time" content="2026-11-30T09:54:38+05:30" />
 <meta property="og:image" content="https://defibreacher.github.io/assets/img/avatar.png" /><meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/avatar.png" />
 <meta name="twitter:title" content="CTF" />
 <meta name="twitter:site" content="@DeFiBreacher" />
 <meta name="google-site-verification" content="AWH-O1TYPI4cPc4Vd_-NJNQY-JQhg17ww3H0r8wzvrY" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-30T09:25:13+05:30","datePublished":"2026-11-30T09:25:13+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"CTF","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/ctf/"},"url":"https://defibreacher.github.io/ctf/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-30T09:54:38+05:30","datePublished":"2026-11-30T09:54:38+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"CTF","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/ctf/"},"url":"https://defibreacher.github.io/ctf/"}</script>
 <!-- End Jekyll SEO tag -->
 
 
@@ -1560,7 +1560,7 @@
 
   <div class="ctf-notice">
     <i class="fas fa-clock"></i>
-    CTF writeups and challenges will be added here as I solve them. Stay tuned.
+    <span>CTF writeups and challenges will be added here as I solve them. Stay tuned.<span class="ctf-cur" aria-hidden="true"></span></span>
   </div>
 
   <div class="r-section-title">Writeups</div>
@@ -1575,6 +1575,8 @@
       </div>
       <span class="r-tag tag-coming">Soon</span>
     </div>
+    <div class="ctf-slot" aria-hidden="true"><i class="fas fa-lock"></i><span class="sk w1"></span><span class="sk w2"></span></div>
+    <div class="ctf-slot" aria-hidden="true"><i class="fas fa-lock"></i><span class="sk w3"></span><span class="sk w4"></span></div>
   </div>
 
   <div class="r-section-title">Practice Platforms</div>
@@ -1807,6 +1809,105 @@
 
 @media (max-width: 640px) {
   .r-top-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<style>
+/* ── CTF: polish (content unchanged) ── */
+#ctf-page { --rk: 78,201,176; }
+
+/* notice: terminal feel with a blinking cursor */
+#ctf-page .ctf-notice {
+  border: 1px solid rgba(255,179,0,.22);
+  border-left: 3px solid #ffb300;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(255,179,0,.08), rgba(255,179,0,.02));
+  padding: .85rem 1rem;
+}
+#ctf-page .ctf-notice > i { animation: ctf-tick 2s steps(2) infinite; }
+.ctf-cur { display: inline-block; width: 7px; height: 13px; margin-left: 4px; vertical-align: -2px; background: #ffb300; animation: ctf-blink 1.1s steps(1) infinite; }
+@keyframes ctf-blink { 50% { opacity: 0; } }
+@keyframes ctf-tick { 50% { transform: rotate(15deg); } }
+
+/* writeups: glass panel; the placeholder row plus two locked slots that shimmer */
+#ctf-page .r-list {
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 12px;
+  background: rgba(17,24,32,.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+#ctf-page .r-item-placeholder { padding: 13px 16px; border-bottom: 1px dashed rgba(255,255,255,.07); }
+#ctf-page .r-item-placeholder .r-item-name { color: #c9d1d9; font-weight: 700; }
+#ctf-page .r-item-placeholder .r-item-desc { color: #7d8590; }
+#ctf-page .tag-coming { color: #ffb300; background: rgba(255,179,0,.1); box-shadow: inset 0 0 0 1px rgba(255,179,0,.3); }
+.ctf-slot { display: flex; align-items: center; gap: 12px; padding: 12px 16px; opacity: .55; }
+.ctf-slot + .ctf-slot { border-top: 1px dashed rgba(255,255,255,.05); }
+.ctf-slot i { width: 28px; text-align: center; font-size: 12px; color: #5c6370; }
+.ctf-slot .sk {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, rgba(255,255,255,.05) 0%, rgba(78,201,176,.18) 50%, rgba(255,255,255,.05) 100%);
+  background-size: 200% 100%;
+  animation: ctf-shimmer 2.4s ease-in-out infinite;
+}
+.ctf-slot .w1 { width: 38%; } .ctf-slot .w2 { width: 22%; margin-left: auto; }
+.ctf-slot .w3 { width: 52%; } .ctf-slot .w4 { width: 16%; margin-left: auto; }
+.ctf-slot + .ctf-slot .sk { animation-delay: .4s; }
+@keyframes ctf-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+
+/* platforms: glass cards, each glowing in its own colour */
+#ctf-page .r-note { color: #8b949e; }
+#ctf-page a.r-top-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 14px;
+  padding: 16px;
+  background:
+    radial-gradient(circle 110px at 100% 0%, rgba(var(--rk), .14), transparent 70%),
+    rgba(17,24,32,.55);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  transition: transform .3s, border-color .3s;
+}
+#ctf-page a.r-top-card:nth-child(1) { --rk: 224,82,82; }
+#ctf-page a.r-top-card:nth-child(2) { --rk: 78,201,176; }
+#ctf-page a.r-top-card:nth-child(3) { --rk: 255,179,0; }
+#ctf-page a.r-top-card:nth-child(4) { --rk: 237,101,255; }
+#ctf-page a.r-top-card:nth-child(5) { --rk: 87,221,245; }
+#ctf-page a.r-top-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(var(--rk), .4) !important;
+  background: radial-gradient(circle 110px at 100% 0%, rgba(var(--rk), .22), transparent 70%), rgba(17,24,32,.6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+/* a small flag in the corner that raises on hover */
+#ctf-page a.r-top-card::after {
+  content: '\2691';
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 14px;
+  color: rgba(var(--rk), .35);
+  transform: translateY(3px) rotate(-8deg);
+  transition: transform .35s cubic-bezier(.3,1.5,.5,1), color .3s;
+}
+#ctf-page a.r-top-card:hover::after { color: rgb(var(--rk)); transform: none; }
+#ctf-page .r-top-icon { width: 38px; height: 38px; border-radius: 10px; font-size: 16px; box-shadow: 0 0 18px -6px rgba(var(--rk), .8); transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+#ctf-page a.r-top-card:hover .r-top-icon { transform: scale(1.08) rotate(-6deg); }
+#ctf-page .r-top-name { color: #e6edf3; font-weight: 700; -webkit-text-fill-color: #e6edf3; transition: -webkit-text-fill-color .2s; }
+#ctf-page a.r-top-card:hover .r-top-name { -webkit-text-fill-color: rgb(var(--rk)); }
+#ctf-page .r-top-type { color: rgb(var(--rk)); opacity: .8; letter-spacing: .06em; text-transform: uppercase; font-size: .62rem; font-weight: 700; }
+#ctf-page .r-top-desc { color: #8b949e; }
+#ctf-page a.r-top-card:hover .r-top-desc { color: #abb2bf; }
+
+@media (min-width: 641px) and (max-width: 991px) {
+  #ctf-page .r-top-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ctf-page *, #ctf-page *::before, #ctf-page *::after { animation: none !important; transition: none !important; }
 }
 </style>
 

@@ -48,15 +48,15 @@
 <meta property="og:url" content="https://defibreacher.github.io/bucket-list/" />
 <meta property="og:site_name" content="DeFiBreacher" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-11-30T09:25:13+05:30" />
-<meta property="article:modified_time" content="2026-11-30T09:25:13+05:30" />
+<meta property="article:published_time" content="2026-11-30T09:54:38+05:30" />
+<meta property="article:modified_time" content="2026-11-30T09:54:38+05:30" />
 <meta property="og:image" content="https://defibreacher.github.io/assets/img/avatar.png" /><meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/avatar.png" />
 <meta name="twitter:title" content="Bucket List" />
 <meta name="twitter:site" content="@DeFiBreacher" />
 <meta name="google-site-verification" content="AWH-O1TYPI4cPc4Vd_-NJNQY-JQhg17ww3H0r8wzvrY" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-30T09:25:13+05:30","datePublished":"2026-11-30T09:25:13+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"Bucket List","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/bucket-list/"},"url":"https://defibreacher.github.io/bucket-list/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-30T09:54:38+05:30","datePublished":"2026-11-30T09:54:38+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"Bucket List","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/bucket-list/"},"url":"https://defibreacher.github.io/bucket-list/"}</script>
 <!-- End Jekyll SEO tag -->
 
 
@@ -1584,6 +1584,7 @@
       <div class="bucket-stat-label">done</div>
     </div>
   </div>
+  <div class="bucket-total" aria-hidden="true"><span style="width: 16%"></span></div>
 
   
     
@@ -2177,6 +2178,75 @@
 @media (max-width: 640px) {
   .bucket-grid { grid-template-columns: 1fr 1fr; }
   .bucket-stats { gap: 6px; }
+}
+</style>
+
+<style>
+/* ── Bucket list: polish (content unchanged) ── */
+#bucket-page .bucket-intro { color: #8b949e; font-size: .86rem; }
+
+/* stats: glass tiles with a soft glow in their own colour */
+#bucket-page .bucket-stats { margin-bottom: .9rem; }
+#bucket-page .bucket-stat {
+  --sc: 171,178,191;
+  position: relative;
+  overflow: hidden;
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.07);
+  background: radial-gradient(circle 80px at 50% 0%, rgba(var(--sc), .14), transparent 70%), rgba(17,24,32,.55);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+#bucket-page .bucket-stat:nth-child(1) { --sc: 255,205,88; }
+#bucket-page .bucket-stat:nth-child(3) { --sc: 78,201,176; }
+#bucket-page .bucket-stat-val { font-size: 1.6rem; font-weight: 800; margin-bottom: 6px; text-shadow: 0 0 18px rgba(var(--sc), .35); }
+#bucket-page .bucket-stat-label { color: #7d8590; font-weight: 700; }
+
+/* overall progress under the stats */
+.bucket-total { height: 4px; margin-bottom: 1.9rem; border-radius: 4px; background: rgba(86,182,194,.1); overflow: hidden; }
+.bucket-total span { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, #4ec9b0, #ffcd58); box-shadow: 0 0 10px rgba(78,201,176,.6); animation: bucket-grow 1.2s cubic-bezier(.2,.8,.2,1) both; transform-origin: left; }
+@keyframes bucket-grow { from { transform: scaleX(0); } }
+
+/* section header: glowing progress line + count chip */
+#bucket-page .bucket-progress-bar { height: 4px; background: rgba(86,182,194,.1); }
+#bucket-page .bucket-progress-fill { background: linear-gradient(90deg, rgba(78,201,176,.6), #4ec9b0); box-shadow: 0 0 8px rgba(78,201,176,.7); animation: bucket-grow 1s cubic-bezier(.2,.8,.2,1) .2s both; transform-origin: left; }
+#bucket-page .bucket-section-count { color: #4ec9b0; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(78,201,176,.1); box-shadow: inset 0 0 0 1px rgba(78,201,176,.3); }
+
+/* cards: glass; to-do ones calm, done ones lit with a gold star */
+#bucket-page .bucket-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.06);
+  background: rgba(17,24,32,.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: border-color .25s, transform .25s, background .25s;
+}
+#bucket-page .bucket-card:hover { border-color: rgba(78,201,176,.3); background: rgba(78,201,176,.05); transform: translateY(-2px); }
+#bucket-page .bucket-card:not(.done) .bucket-star { color: #5c6370; transition: color .25s; }
+#bucket-page .bucket-card:not(.done):hover .bucket-star { color: #4ec9b0; }
+#bucket-page .bucket-card .bucket-text { color: #a3abb5; }
+#bucket-page .bucket-card.done {
+  border-color: rgba(255,205,88,.32);
+  background: linear-gradient(135deg, rgba(255,205,88,.09), rgba(78,201,176,.05) 60%), rgba(17,24,32,.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 0 18px -10px rgba(255,205,88,.7);
+}
+#bucket-page .bucket-card.done .bucket-text { color: #e6edf3; }
+#bucket-page .bucket-card.done .bucket-star { filter: drop-shadow(0 0 6px rgba(255,205,88,.8)); }
+
+@media (max-width: 640px) {
+  #bucket-page .bucket-stat-val { font-size: 1.35rem; }
+  #bucket-page .bucket-grid { gap: 6px; }
+  #bucket-page .bucket-card { padding: 9px 10px; }
+  #bucket-page .bucket-text { font-size: .8rem; }
+}
+@media (max-width: 380px) {
+  #bucket-page .bucket-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bucket-page *, #bucket-page *::before { animation: none !important; transition: none !important; }
 }
 </style>
 

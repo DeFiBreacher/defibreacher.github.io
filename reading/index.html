@@ -48,15 +48,15 @@
 <meta property="og:url" content="https://defibreacher.github.io/reading/" />
 <meta property="og:site_name" content="DeFiBreacher" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-11-30T09:25:13+05:30" />
-<meta property="article:modified_time" content="2026-11-30T09:25:13+05:30" />
+<meta property="article:published_time" content="2026-11-30T09:54:38+05:30" />
+<meta property="article:modified_time" content="2026-11-30T09:54:38+05:30" />
 <meta property="og:image" content="https://defibreacher.github.io/assets/img/avatar.png" /><meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/avatar.png" />
 <meta name="twitter:title" content="Reading" />
 <meta name="twitter:site" content="@DeFiBreacher" />
 <meta name="google-site-verification" content="AWH-O1TYPI4cPc4Vd_-NJNQY-JQhg17ww3H0r8wzvrY" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-30T09:25:13+05:30","datePublished":"2026-11-30T09:25:13+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"Reading","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/reading/"},"url":"https://defibreacher.github.io/reading/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-11-30T09:54:38+05:30","datePublished":"2026-11-30T09:54:38+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi. Building, breaking, analyzing, and securing systems across EVM and Solana ecosystems.","headline":"Reading","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/reading/"},"url":"https://defibreacher.github.io/reading/"}</script>
 <!-- End Jekyll SEO tag -->
 
 
@@ -1968,6 +1968,79 @@
   .r-top-grid { grid-template-columns: 1fr; }
   .r-item-desc { display: none; }
   .r-item-name { white-space: normal; }
+}
+</style>
+
+<style>
+/* ── Reading: light polish (same markup) ── */
+#reading-page { --rk: 78,201,176; }
+
+/* section titles: small count chip + softer line */
+#reading-page .r-section-title { letter-spacing: .16em; }
+#reading-page .r-section-title::after { background: linear-gradient(90deg, rgba(78,201,176,.28), transparent); }
+
+/* top picks: glass cards with a corner glow in each card's own colour */
+#reading-page a.r-top-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 14px;
+  padding: 16px;
+  background:
+    radial-gradient(circle 110px at 100% 0%, rgba(var(--rk), .14), transparent 70%),
+    rgba(17,24,32,.55);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  transition: transform .3s, border-color .3s;
+}
+#reading-page a.r-top-card:hover { transform: translateY(-3px); border-color: rgba(var(--rk), .35) !important; background: radial-gradient(circle 110px at 100% 0%, rgba(var(--rk), .2), transparent 70%), rgba(17,24,32,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+#reading-page a.r-top-card:nth-child(1) { --rk: 224,108,117; }
+#reading-page a.r-top-card:nth-child(2) { --rk: 78,201,176; }
+#reading-page a.r-top-card:nth-child(3) { --rk: 224,82,82; }
+#reading-page .r-top-icon { width: 38px; height: 38px; border-radius: 10px; font-size: 16px; box-shadow: 0 0 18px -6px rgba(var(--rk), .8); transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+#reading-page a.r-top-card:hover .r-top-icon { transform: scale(1.08) rotate(-6deg); }
+#reading-page .r-top-name { color: #e6edf3; font-weight: 700; -webkit-text-fill-color: #e6edf3; transition: -webkit-text-fill-color .2s; }
+#reading-page a.r-top-card:hover .r-top-name { -webkit-text-fill-color: rgb(var(--rk)); }
+#reading-page .r-top-type { color: rgb(var(--rk)); opacity: .8; letter-spacing: .06em; text-transform: uppercase; font-size: .62rem; font-weight: 700; }
+#reading-page .r-top-desc { color: #8b949e; font-size: .8rem; }
+#reading-page a.r-top-card:hover .r-top-desc { color: #abb2bf; }
+
+/* lists: glass panel, readable descriptions, a thin accent bar on hover */
+#reading-page .r-list {
+  border: 1px solid rgba(255,255,255,.07) !important;
+  border-radius: 12px !important;
+  background: rgba(17,24,32,.45);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+#reading-page a.r-item { position: relative; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.05) !important; }
+#reading-page a.r-item:last-child { border-bottom: 0 !important; }
+#reading-page a.r-item:has(.tag-newsletter) { --rk: 78,201,176; }
+#reading-page a.r-item:has(.tag-paper)      { --rk: 199,146,234; }
+#reading-page a.r-item:has(.tag-blog)       { --rk: 86,182,194; }
+#reading-page a.r-item:has(.tag-resource)   { --rk: 255,179,0; }
+#reading-page a.r-item:has(.tag-youtube)    { --rk: 224,108,117; }
+#reading-page a.r-item::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: rgb(var(--rk)); opacity: 0; transform: scaleY(.4); transition: opacity .2s, transform .25s; }
+#reading-page a.r-item:hover { background: rgba(var(--rk), .05); }
+#reading-page a.r-item:hover::before { opacity: 1; transform: none; }
+#reading-page .r-icon { width: 32px; height: 32px; border-radius: 8px; font-size: 13px; transition: transform .3s cubic-bezier(.3,1.5,.5,1); }
+#reading-page a.r-item:hover .r-icon { transform: scale(1.08); }
+#reading-page .r-item-name { color: #e6edf3; -webkit-text-fill-color: #e6edf3; transition: -webkit-text-fill-color .2s; }
+#reading-page a.r-item:hover .r-item-name { -webkit-text-fill-color: rgb(var(--rk)); }
+#reading-page .r-item-desc { color: #7d8590; }
+#reading-page a.r-item:hover .r-item-desc { color: #a3abb5; }
+#reading-page .r-ext-sm { transition: color .2s, transform .25s; }
+#reading-page a.r-item:hover .r-ext-sm { color: rgb(var(--rk)); transform: translate(2px,-2px); }
+#reading-page .r-tag { box-shadow: inset 0 0 0 1px rgba(var(--rk), .3); }
+
+/* phones: keep a one-line description instead of hiding it */
+@media (max-width: 640px) {
+  #reading-page .r-item-desc { display: block; }
+  #reading-page .r-tag { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #reading-page *, #reading-page *::before { transition: none !important; }
 }
 </style>
 
