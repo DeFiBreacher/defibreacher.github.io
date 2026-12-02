@@ -54,7 +54,6 @@
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/avatar.png" />
 <meta name="twitter:title" content="A Morning Coffee, a Discord DM, and a Compromised PC" />
 <meta name="twitter:site" content="@DeFiBreacher" />
-<meta name="google-site-verification" content="AWH-O1TYPI4cPc4Vd_-NJNQY-JQhg17ww3H0r8wzvrY" />
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-07-23T06:30:00+05:30","datePublished":"2026-07-23T06:30:00+05:30","description":"Just like any normal morning, I was sipping coffee, checking emails, and scrolling through my X feed when a Discord notification popped up.","headline":"A Morning Coffee, a Discord DM, and a Compromised PC","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/posts/morning-coffee-discord-compromised-pc/"},"url":"https://defibreacher.github.io/posts/morning-coffee-discord-compromised-pc/"}</script>
 <!-- End Jekyll SEO tag -->
@@ -569,138 +568,246 @@
   </a>
 
 <a class="site-title d-block" href="/" aria-label="DeFiBreacher">
-  <span id="dfb-title-wrap" style="position:relative;display:inline-flex;align-items:baseline;white-space:nowrap;">
-
-    <span style="position:relative;display:inline-block;">
-      <span id="de-r" style="position:absolute;top:0;left:0;color:#ff3366;opacity:0;pointer-events:none;">De</span>
-      <span id="de-b" style="position:absolute;top:0;left:0;color:#3366ff;opacity:0;pointer-events:none;">De</span>
-      <span id="de-base" style="color:var(--dfb-brand-1);position:relative;">De</span>
-    </span>
-
-    <span style="position:relative;display:inline-block;">
-      <span id="fi-r" style="position:absolute;top:0;left:0;color:#ff6600;opacity:0;pointer-events:none;">Fi</span>
-      <span id="fi-b" style="position:absolute;top:0;left:0;color:#aa00ff;opacity:0;pointer-events:none;">Fi</span>
-      <span id="fi-base" style="color:var(--dfb-brand-2);position:relative;">Fi</span>
-    </span>
-
-    <span style="position:relative;display:inline-block;">
-      <span id="br-r" style="position:absolute;top:0;left:0;color:#ff0044;opacity:0;pointer-events:none;">Breacher</span>
-      <span id="br-b" style="position:absolute;top:0;left:0;color:#0044ff;opacity:0;pointer-events:none;">Breacher</span>
-      <span id="br-base" style="color:var(--dfb-brand-3);position:relative;">Breacher</span>
-    </span>
-
-  </span>
+  <span class="gx" id="dfb-gx">DeFiBreacher</span>
 </a>
 
 <script>
-(function(){
-  var SWAP_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+  /* Sidebar name glitch (upgraded, same feel as before):
+     red/blue copies jump around a word and a letter swaps for a moment, as before.
+     Added: a word can tear in half sideways, some swaps become cursed letters with marks,
+     a scanline runs through during a glitch, and hovering decodes the whole name. */
+  (function () {
+    var root = document.getElementById('dfb-gx');
+    if (!root) return;
+    var WORDS = [
+      { text: 'De',       color: 'var(--dfb-brand-1)' },
+      { text: 'Fi',       color: 'var(--dfb-brand-2)' },
+      { text: 'Breacher', color: 'var(--dfb-brand-3)' }
+    ];
+    var SWAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+    var CURSED = { D: '\u00D0', e: '\u0258', F: '\u0191', i: '\u00EF', B: '\u00DF', r: '\u024D', a: '\u0105', c: '\u00E7', h: '\u0127' };
+    var ZU = ['\u030D','\u030E','\u0304','\u033F','\u0311','\u0310','\u0352','\u0357','\u0351','\u0308','\u030A','\u0342','\u0343','\u034A','\u034B','\u0303','\u0302','\u030C'];
+    var ZD = ['\u0316','\u0317','\u0318','\u0319','\u031C','\u031D','\u031E','\u031F','\u0320','\u0324','\u0325','\u0326','\u0329','\u032A','\u032B','\u032C','\u032D','\u032E','\u0330','\u0331','\u0333'];
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function pick(s) { return s[Math.floor(Math.random() * s.length)]; }
 
-  /* colours are CSS vars so the title follows the active theme.
-     The red/blue RGB-split layers stay fixed on purpose (glitch look). */
-  var groups = [
-    { r: document.getElementById('de-r'), b: document.getElementById('de-b'), baseEl: document.getElementById('de-base'), text: 'De',       color: 'var(--dfb-brand-1)' },
-    { r: document.getElementById('fi-r'), b: document.getElementById('fi-b'), baseEl: document.getElementById('fi-base'), text: 'Fi',       color: 'var(--dfb-brand-2)' },
-    { r: document.getElementById('br-r'), b: document.getElementById('br-b'), baseEl: document.getElementById('br-base'), text: 'Breacher', color: 'var(--dfb-brand-3)' }
-  ];
-
-  function resetWord(g) {
-    g.r.style.transform = 'none'; g.r.style.opacity = '0';
-    g.b.style.transform = 'none'; g.b.style.opacity = '0';
-  }
-  groups.forEach(resetWord);
-
-  function glitchWord(g) {
-    var intensity = 6 + Math.random() * 10;
-    var rX = (Math.random()*2-1)*intensity;
-    var rY = (Math.random()*2-1)*(intensity*0.3);
-    var bX = -rX*(0.5+Math.random()*0.5);
-    var bY = (Math.random()*2-1)*(intensity*0.25);
-    g.r.style.transform = 'translate('+rX.toFixed(1)+'px,'+rY.toFixed(1)+'px)';
-    g.b.style.transform = 'translate('+bX.toFixed(1)+'px,'+bY.toFixed(1)+'px)';
-    g.r.style.opacity = (0.5+Math.random()*0.4).toFixed(2);
-    g.b.style.opacity = (0.4+Math.random()*0.4).toFixed(2);
-  }
-
-  function rndChar() {
-    return SWAP_CHARS[Math.floor(Math.random()*SWAP_CHARS.length)];
-  }
-
-  function doLetterSwap(g) {
-    var chars = g.text.split('');
-    var count = Math.random() < 0.15 ? 2 : 1;
-    var indices = [];
-    while(indices.length < Math.min(count, chars.length)) {
-      var idx = Math.floor(Math.random()*chars.length);
-      if(indices.indexOf(idx) === -1) indices.push(idx);
-    }
-    var html = '';
-    chars.forEach(function(c, i) {
-      if(indices.indexOf(i) !== -1) {
-        html += '<span style="color:#ff3366;opacity:0.95">'+rndChar()+'</span>';
-      } else {
-        html += '<span style="color:'+g.color+'">'+c+'</span>';
-      }
+    root.textContent = '';
+    var groups = WORDS.map(function (w) {
+      var wd = document.createElement('span');
+      wd.className = 'wd';
+      wd.innerHTML = '<span class="rl" aria-hidden="true">' + w.text + '</span>'
+        + '<span class="bl" aria-hidden="true">' + w.text + '</span>'
+        + '<span class="half" aria-hidden="true" style="color:' + w.color + '">' + w.text + '</span>'
+        + '<span class="bs" style="color:' + w.color + '">' + w.text + '</span>';
+      root.appendChild(wd);
+      return { wd: wd, r: wd.querySelector('.rl'), b: wd.querySelector('.bl'), base: wd.querySelector('.bs'), text: w.text };
     });
-    g.baseEl.innerHTML = html;
-    setTimeout(function(){
-      g.baseEl.innerHTML = g.text;
-      g.baseEl.style.color = g.color;
-    }, 60 + Math.random()*100);
-  }
 
-  function runGlitch() {
-    var numWords = Math.random() < 0.5 ? 1 : (Math.random() < 0.7 ? 2 : 3);
-    var targets = groups.slice().sort(function(){ return Math.random()-0.5; }).slice(0, numWords);
-    var bursts = 3 + Math.floor(Math.random()*6);
-    var frame = 0;
+    function reset(g) {
+      g.r.style.transform = 'none'; g.r.style.opacity = '0';
+      g.b.style.transform = 'none'; g.b.style.opacity = '0';
+      g.wd.classList.remove('tear');
+    }
+    groups.forEach(reset);
 
-    var t = setInterval(function(){
-      frame++;
-      targets.forEach(function(g){
-        if(Math.random() < 0.8) glitchWord(g);
-        else resetWord(g);
-        if(Math.random() < 0.35) doLetterSwap(g);
-      });
-      if(frame >= bursts){
-        clearInterval(t);
-        groups.forEach(resetWord);
-        setTimeout(runGlitch, 800 + Math.random()*2000);
+    function split(g) {
+      var k = 6 + Math.random() * 10;
+      var rX = (Math.random() * 2 - 1) * k, rY = (Math.random() * 2 - 1) * k * 0.3;
+      var bX = -rX * (0.5 + Math.random() * 0.5), bY = (Math.random() * 2 - 1) * k * 0.25;
+      var sk = Math.random() < 0.3 ? ' skewX(' + ((Math.random() * 2 - 1) * 12).toFixed(1) + 'deg)' : '';
+      g.r.style.transform = 'translate(' + rX.toFixed(1) + 'px,' + rY.toFixed(1) + 'px)' + sk;
+      g.b.style.transform = 'translate(' + bX.toFixed(1) + 'px,' + bY.toFixed(1) + 'px)';
+      g.r.style.opacity = (0.5 + Math.random() * 0.4).toFixed(2);
+      g.b.style.opacity = (0.4 + Math.random() * 0.4).toFixed(2);
+    }
+
+    function tear(g) {
+      g.wd.style.setProperty('--cut', (35 + Math.random() * 35).toFixed(0) + '%');
+      g.wd.style.setProperty('--sh', ((Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 6)).toFixed(1) + 'px');
+      g.wd.classList.add('tear');
+      setTimeout(function () { g.wd.classList.remove('tear'); }, 60 + Math.random() * 70);
+    }
+
+    /* same swap rate as before; some swaps show a cursed letter instead of a random one */
+    function swap(g) {
+      var chars = g.text.split(''), n = Math.random() < 0.15 ? 2 : 1, idx = [];
+      while (idx.length < Math.min(n, chars.length)) {
+        var i = Math.floor(Math.random() * chars.length);
+        if (idx.indexOf(i) === -1) idx.push(i);
       }
-    }, 50 + Math.random()*30);
-  }
+      var html = '';
+      chars.forEach(function (c, i) {
+        if (idx.indexOf(i) === -1) { html += c; return; }
+        if (Math.random() < 0.4) {
+          var m = '', a, d;
+          for (a = 0; a < 2 + Math.floor(Math.random() * 3); a++) m += pick(ZU);
+          for (d = 0; d < Math.floor(Math.random() * 3); d++) m += pick(ZD);
+          html += '<span class="sw cz">' + (CURSED[c] || c) + m + '</span>';
+        } else {
+          html += '<span class="sw">' + pick(SWAP) + '</span>';
+        }
+      });
+      g.base.innerHTML = html;
+      setTimeout(function () { g.base.textContent = g.text; }, 60 + Math.random() * 100);
+    }
 
-  setTimeout(runGlitch, 800);
-})();
+    var busy = false;
+    function run() {
+      if (document.hidden) { setTimeout(run, 1500); return; }
+      busy = true;
+      var n = Math.random() < 0.5 ? 1 : (Math.random() < 0.7 ? 2 : 3);
+      var targets = groups.slice().sort(function () { return Math.random() - 0.5; }).slice(0, n);
+      var frames = 3 + Math.floor(Math.random() * 6), f = 0;
+      root.style.setProperty('--sy', (15 + Math.random() * 70).toFixed(0) + '%');
+      root.classList.add('hot');
+      var t = setInterval(function () {
+        f++;
+        targets.forEach(function (g) {
+          if (Math.random() < 0.8) split(g); else reset(g);
+          if (Math.random() < 0.35) swap(g);
+          if (Math.random() < 0.15) tear(g);
+        });
+        root.style.setProperty('--sy', (Math.random() * 100).toFixed(0) + '%');
+        if (f >= frames) {
+          clearInterval(t);
+          groups.forEach(reset);
+          root.classList.remove('hot');
+          busy = false;
+          setTimeout(run, 800 + Math.random() * 2000);
+        }
+      }, 50 + Math.random() * 30);
+    }
+
+    /* hover: the whole name scrambles and decodes left to right */
+    root.parentNode.addEventListener('mouseenter', function () {
+      if (busy || reduce) return;
+      busy = true;
+      root.classList.add('hot');
+      var total = 16, step = 0, len = groups.reduce(function (s, g) { return s + g.text.length; }, 0);
+      var iv = setInterval(function () {
+        step++;
+        var pos = 0;
+        groups.forEach(function (g) {
+          var out = '';
+          g.text.split('').forEach(function (c) {
+            var done = step >= Math.round(total * (pos + 1) / len);
+            pos++;
+            out += done ? c : '<span class="sw">' + pick(SWAP) + '</span>';
+          });
+          g.base.innerHTML = out;
+          if (step % 2) split(g); else reset(g);
+        });
+        root.style.setProperty('--sy', (Math.random() * 100).toFixed(0) + '%');
+        if (step >= total) {
+          clearInterval(iv);
+          groups.forEach(function (g) { g.base.textContent = g.text; reset(g); });
+          root.classList.remove('hot');
+          busy = false;
+        }
+      }, 45);
+    });
+
+    if (!reduce) setTimeout(run, 800);
+  })();
 </script>
-  <p class="site-subtitle fst-italic mb-0"><span class="visually-hidden">Web3 Security Researcher and Smart Contract Auditor</span><span id="sidebar-typed" aria-hidden="true"></span></p>
+
+  <p class="site-subtitle fst-italic mb-0"><span class="visually-hidden">Web3 Security Researcher and Smart Contract Auditor</span><span class="sb-roll" id="sidebar-roll" aria-hidden="true"><span class="brk l">[</span><span class="roll"><span class="rl-list"></span></span><span class="brk r">]</span></span></p>
 
   <script>
-    var sidebarWords = [
-      "Web3 Security Researcher",
-      "Smart Contract Auditor",
-      "Bug Bounty Hunter",
-      "Hacker"
-    ];
-    var si = 0, sj = 0, sDeleting = false;
-    function sidebarType() {
-      var current = sidebarWords[si];
-      document.getElementById('sidebar-typed').innerHTML = current.substring(0, sj);
-      if (!sDeleting) sj++;
-      else sj--;
-      if (!sDeleting && sj === current.length + 1) {
-        sDeleting = true;
-        setTimeout(sidebarType, 1500);
-        return;
+    /* Job titles roll: brackets hug each title and snap in, the old title blurs out,
+       the new one rolls in with a red/blue flash, and a light sweeps underneath. */
+    (function () {
+      var TITLES = [
+        'Web3 Security Researcher',
+        'Smart Contract Auditor',
+        'Bug Bounty Hunter',
+        'Hacker'
+      ];
+      var el = document.getElementById('sidebar-roll');
+      if (!el) return;
+      var box = el.querySelector('.roll'), ul = el.querySelector('.rl-list');
+      ul.innerHTML = TITLES.concat([TITLES[0]]).map(function (t) { return '<span class="rl-item">' + t + '</span>'; }).join('');
+      var lis = ul.querySelectorAll('.rl-item'), i = 0;
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function fit(k) {
+        var m = document.createElement('span');
+        m.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:inherit;';
+        m.textContent = lis[k].textContent;
+        el.appendChild(m);
+        box.style.width = (Math.ceil(m.offsetWidth) + 5) + 'px';
+        m.remove();
       }
-      if (sDeleting && sj === 0) {
-        sDeleting = false;
-        si = (si + 1) % sidebarWords.length;
+      fit(0);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(i); });
+
+      function next() {
+        if (document.hidden) { setTimeout(next, 2600); return; }
+        lis[i].classList.add('out');
+        i++;
+        ul.style.transition = '';
+        ul.style.transform = 'translateY(-' + (i * 22) + 'px)';
+        fit(i);
+        lis[i].classList.remove('out', 'in');
+        void lis[i].offsetWidth;
+        lis[i].classList.add('in');
+        el.classList.remove('go');
+        void el.offsetWidth;
+        el.classList.add('go');
+        if (i === TITLES.length) {
+          setTimeout(function () {
+            ul.style.transition = 'none';
+            ul.style.transform = 'translateY(0)';
+            Array.prototype.forEach.call(lis, function (li) { li.classList.remove('out', 'in'); });
+            i = 0;
+          }, 650);
+        }
+        setTimeout(next, 2600);
       }
-      setTimeout(sidebarType, sDeleting ? 25 : 60);
-    }
-    setTimeout(sidebarType, 800);
+      setTimeout(next, reduce ? 3500 : 2000);
+    })();
   </script>
+
+  <style>
+    /* ── name ── */
+    #sidebar .gx { position: relative; display: inline-flex; align-items: baseline; white-space: nowrap; padding: 4px 2px; }
+    #sidebar .gx .wd { position: relative; display: inline-block; }
+    #sidebar .gx .rl, #sidebar .gx .bl { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen; will-change: transform; }
+    #sidebar .gx .rl { color: #ff2a6d; -webkit-text-fill-color: #ff2a6d; }
+    #sidebar .gx .bl { color: #2d6bff; -webkit-text-fill-color: #2d6bff; }
+    #sidebar .gx .bs, #sidebar .gx .half { position: relative; display: inline-block; -webkit-text-fill-color: currentColor; }
+    #sidebar .gx .half { position: absolute; top: 0; left: 0; pointer-events: none; opacity: 0; }
+    #sidebar .gx .wd.tear .bs { clip-path: polygon(0 0, 100% 0, 100% var(--cut, 55%), 0 var(--cut, 55%)); }
+    #sidebar .gx .wd.tear .half { opacity: 1; clip-path: polygon(0 var(--cut, 55%), 100% var(--cut, 55%), 100% 100%, 0 100%); transform: translateX(var(--sh, 4px)); }
+    #sidebar .gx .sw { display: inline-block; color: #ff2a6d; -webkit-text-fill-color: #ff2a6d; }
+    #sidebar .gx .sw.cz { text-shadow: 0 0 8px rgba(255, 42, 109, .75); }
+    #sidebar .gx::after { content: ''; position: absolute; left: -8px; right: -8px; top: var(--sy, 50%); height: 2px; opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(89, 248, 216, .9), rgba(255, 42, 109, .6), transparent); }
+    #sidebar .gx.hot::after { opacity: 1; }
+
+    /* ── job title roll ── */
+    #sidebar .sb-roll { position: relative; display: inline-flex; align-items: center; justify-content: center; padding-bottom: 4px; white-space: nowrap; }
+    #sidebar .sb-roll .roll { position: relative; display: inline-block; height: 22px; overflow: hidden; transition: width .5s cubic-bezier(.6, 0, .2, 1); }
+    #sidebar .sb-roll .rl-list { display: block; transition: transform .55s cubic-bezier(.6, 0, .2, 1); }
+    #sidebar .sb-roll .rl-item { display: block; height: 22px; line-height: 22px; text-align: center; white-space: nowrap; transition: filter .45s, opacity .45s; }
+    #sidebar .sb-roll .rl-item.out { filter: blur(3px); opacity: .15; }
+    #sidebar .sb-roll .rl-item.in { animation: sbr-in .6s ease both; }
+    #sidebar .sb-roll .brk { display: inline-block; font-style: normal; font-weight: 700; color: var(--dfb-accent); opacity: .75; transition: color .3s, opacity .3s; }
+    #sidebar .sb-roll .brk.l { margin-right: 7px; }
+    #sidebar .sb-roll .brk.r { margin-left: 7px; }
+    #sidebar .sb-roll.go .brk { color: var(--dfb-brand-1); opacity: 1; text-shadow: 0 0 8px rgba(89, 248, 216, .8); }
+    #sidebar .sb-roll.go .brk.l { animation: sbr-l .55s cubic-bezier(.3, 1.4, .5, 1); }
+    #sidebar .sb-roll.go .brk.r { animation: sbr-r .55s cubic-bezier(.3, 1.4, .5, 1); }
+    #sidebar .sb-roll::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, transparent, rgba(89, 248, 216, .9), transparent); transform: scaleX(0); opacity: 0; }
+    #sidebar .sb-roll.go::after { animation: sbr-sweep .7s ease; }
+    @keyframes sbr-in { 0% { text-shadow: -3px 0 rgba(255, 42, 109, .9), 3px 0 rgba(45, 107, 255, .9); filter: blur(2px); } 35% { text-shadow: 2px 0 rgba(255, 42, 109, .6), -2px 0 rgba(45, 107, 255, .6); filter: none; } 100% { text-shadow: none; } }
+    @keyframes sbr-l { 40% { transform: translateX(5px) scaleY(1.25); } }
+    @keyframes sbr-r { 40% { transform: translateX(-5px) scaleY(1.25); } }
+    @keyframes sbr-sweep { 0% { transform: scaleX(0); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      #sidebar .gx *, #sidebar .sb-roll, #sidebar .sb-roll * , #sidebar .sb-roll::after { animation: none !important; transition: none !important; }
+    }
+  </style>
 
   <script>
     /* email icon: a real mailto: link (crawlable), but a click copies the address like before */
@@ -718,17 +825,6 @@
     }
   </script>
 
-  <style>
-    #sidebar-typed {
-      border-right: 2px solid var(--dfb-accent);
-      padding-right: 2px;
-      animation: sblink 0.7s step-end infinite;
-    }
-    @keyframes sblink {
-      0%, 100% { border-color: var(--dfb-accent); }
-      50%       { border-color: transparent; }
-    }
-  </style>
 
   <!-- .profile-wrapper -->
   <div style="margin-bottom: 1.5rem;"></div>
@@ -790,10 +886,10 @@
       <!-- .nav-item -->
       
       <li class="nav-item">
-        <a href="/categories/" class="nav-link">
-          <i class="fa-fw fas fa-stream"></i>
+        <a href="/blogs/" class="nav-link">
+          <i class="fa-fw fas fa-pen-nib"></i>
           
-          <span>CATEGORIES</span>
+          <span>BLOGS</span>
         </a>
       </li>
       <!-- .nav-item -->
@@ -1778,7 +1874,7 @@
 
       
       <span class="ph-sep">/</span>
-      <span class="ph-cat"><a href="/categories/security/">Security</a></span>
+      <span class="ph-cat"><a href="/blogs/security/">Security</a></span>
       
 
       
@@ -2056,7 +2152,7 @@
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://defibreacher.github.io/" },
-    { "@type": "ListItem", "position": 2, "name": "Security", "item": "https://defibreacher.github.io/categories/security/" },
+    { "@type": "ListItem", "position": 2, "name": "Security", "item": "https://defibreacher.github.io/blogs/security/" },
     { "@type": "ListItem", "position": 3, "name": "A Morning Coffee, a Discord DM, and a Compromised PC", "item": "https://defibreacher.github.io/posts/morning-coffee-discord-compromised-pc/" }
   ]
 }
