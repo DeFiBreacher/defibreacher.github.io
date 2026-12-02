@@ -2698,55 +2698,6 @@
     }
   }
 
-  /* Turtle */
-  #turtle-wrap {
-    position: relative;
-    height: 60px;
-    margin: 1rem 0;
-    overflow: visible;
-  }
-
-  #turtle {
-    position: absolute;
-    font-size: 2rem;
-    bottom: 0;
-    left: -50px;
-    cursor: pointer;
-    animation: turtleWalk 12s linear infinite;
-  }
-
-  #turtle.fast {
-    animation: turtleWalk 3s linear infinite;
-  }
-
-  @keyframes turtleWalk {
-    0% {
-      left: -50px;
-    }
-
-    100% {
-      left: 110%;
-    }
-  }
-
-  #turtle-bubble {
-    position: fixed;
-    bottom: 80px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: #111820;
-    border: 1px solid rgba(78, 201, 176, 0.3);
-    border-radius: 8px;
-    padding: 8px 14px;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.75rem;
-    color: #4ec9b0;
-    white-space: normal;
-    max-width: 280px;
-    text-align: center;
-    z-index: 10;
-    display: none;
-  }
 </style>
 
 <div class="bw-head">
@@ -2885,9 +2836,166 @@
 
 <!-- Turtle -->
 <div id="turtle-wrap" aria-hidden="true">
-  <div id="turtle">🐢</div>
-  <div id="turtle-bubble">If you put this much energy in finding bugs, you would have gotten a crit 💀</div>
+  <div id="turtle-track">
+    <div id="turtle-mover">
+      <div id="turtle-bubble"><span id="turtle-say"></span></div>
+      <span id="turtle-speed"></span>
+      <span id="turtle-lines"><i></i><i></i><i></i></span>
+      <div id="turtle"><span class="tb">🐢</span></div>
+      <span id="turtle-dust"></span>
+    </div>
+  </div>
 </div>
+
+<style>
+  #turtle-wrap { position: relative; height: 70px; margin: 1rem 0; overflow-x: clip; overflow-y: visible; }
+  #turtle-track { position: absolute; inset: 0; }
+  /* faint ground line it walks on */
+  #turtle-track::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 1px; background: linear-gradient(90deg, transparent, rgba(78, 201, 176, .18), transparent); }
+  #turtle-mover { position: absolute; left: 0; bottom: 6px; will-change: transform; }
+  #turtle { position: relative; font-size: 2rem; line-height: 1; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+  /* the emoji faces left; flip it so it faces the way it walks */
+  #turtle .tb { display: inline-block; transform: scaleX(-1); animation: tw-bob .55s ease-in-out infinite; transform-origin: 50% 90%; }
+  @keyframes tw-bob { 0%, 100% { transform: scaleX(-1) translateY(0) rotate(0); } 50% { transform: scaleX(-1) translateY(-3px) rotate(-4deg); } }
+  #turtle-wrap.s1 #turtle .tb { animation-duration: .32s; }
+  #turtle-wrap.s2 #turtle .tb { animation-duration: .16s; }
+  #turtle:hover .tb { filter: drop-shadow(0 0 8px rgba(89, 248, 216, .6)); }
+  #turtle:focus-visible { outline: 2px solid #59f8d8; outline-offset: 4px; border-radius: 6px; }
+
+  /* dust puffs behind it */
+  #turtle-dust { position: absolute; left: -6px; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: rgba(171, 178, 191, .35); opacity: 0; }
+  #turtle-wrap.walking #turtle-dust { animation: tw-dust .55s ease-out infinite; }
+  #turtle-wrap.s1 #turtle-dust { animation-duration: .32s; }
+  #turtle-wrap.s2 #turtle-dust { animation-duration: .18s; background: rgba(89, 248, 216, .45); }
+  @keyframes tw-dust { 0% { opacity: .7; transform: translate(0, 0) scale(.6); } 100% { opacity: 0; transform: translate(-14px, -6px) scale(1.6); } }
+
+  /* speed lines when it's fast */
+  #turtle-lines { position: absolute; right: 100%; top: 6px; display: flex; flex-direction: column; gap: 5px; margin-right: 4px; opacity: 0; transition: opacity .2s; }
+  #turtle-lines i { display: block; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(89, 248, 216, .8)); }
+  #turtle-lines i:nth-child(1) { width: 14px; margin-left: 8px; } #turtle-lines i:nth-child(2) { width: 22px; } #turtle-lines i:nth-child(3) { width: 12px; margin-left: 10px; }
+  #turtle-wrap.s1 #turtle-lines { opacity: .55; }
+  #turtle-wrap.s2 #turtle-lines { opacity: 1; }
+
+  /* little x2 / x4 badge */
+  #turtle-speed { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font: 800 10px 'JetBrains Mono', monospace; color: #59f8d8; text-shadow: 0 0 8px rgba(89, 248, 216, .7); opacity: 0; transition: opacity .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); white-space: nowrap; }
+  #turtle-speed.pop { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  /* speech bubble above the turtle */
+  #turtle-bubble {
+    position: absolute; bottom: calc(100% + 10px); left: var(--bl, 0px); box-sizing: border-box;
+    transform: translateY(6px) scale(.9); transform-origin: var(--ax, 50%) 100%;
+    width: max-content; max-width: min(280px, 80vw);
+    background: rgba(17, 24, 32, .92); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    border: 1px solid rgba(78, 201, 176, .35); border-radius: 10px;
+    padding: 8px 12px; font: 500 .74rem/1.5 'JetBrains Mono', monospace; color: #4ec9b0; text-align: left;
+    box-shadow: 0 10px 24px -12px #000, 0 0 18px -8px rgba(78, 201, 176, .6);
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .3s cubic-bezier(.3, 1.4, .5, 1);
+  }
+  #turtle-bubble::after { content: ''; position: absolute; left: var(--ax, 50%); bottom: -6px; width: 10px; height: 10px; margin-left: -5px; background: inherit; border-right: 1px solid rgba(78, 201, 176, .35); border-bottom: 1px solid rgba(78, 201, 176, .35); transform: rotate(45deg); }
+  #turtle-bubble.show { opacity: 1; transform: none; }
+  #turtle-say::after { content: ''; display: inline-block; width: 6px; height: 11px; margin-left: 2px; vertical-align: -1px; background: #4ec9b0; animation: tw-blink .8s steps(1) infinite; }
+  @keyframes tw-blink { 50% { opacity: 0; } }
+
+  /* while it talks it stops and looks at you */
+  #turtle-wrap.talk #turtle .tb { animation: tw-look 1.2s ease-in-out infinite; }
+  @keyframes tw-look { 0%, 100% { transform: scaleX(1) rotate(0); } 50% { transform: scaleX(1) rotate(6deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    #turtle .tb, #turtle-dust { animation: none !important; }
+  }
+</style>
+
+<script>
+  (function () {
+    var wrap = document.getElementById('turtle-wrap');
+    var mover = document.getElementById('turtle-mover');
+    var turtle = document.getElementById('turtle');
+    var bubble = document.getElementById('turtle-bubble');
+    var say = document.getElementById('turtle-say');
+    var badge = document.getElementById('turtle-speed');
+    if (!wrap || !turtle) return;
+    turtle.setAttribute('role', 'button');
+    turtle.setAttribute('tabindex', '0');
+    turtle.setAttribute('aria-label', 'Turtle');
+    wrap.removeAttribute('aria-hidden');
+
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var MSG = 'If you put this much energy in finding bugs, you would have gotten a crit 💀';
+    /* lap times in seconds: normal, faster, fastest (same as before) */
+    var LAPS = [12, 7, 3];
+    var level = 0, clicks = 0, talking = false;
+    var x = -50, speed = 0, target = 0, last = 0;
+
+    function lapSpeed(l) { return (wrap.clientWidth + 100) / LAPS[l]; }
+    target = speed = lapSpeed(0);
+
+    function setLevel(l) {
+      level = l;
+      wrap.classList.toggle('s1', l === 1);
+      wrap.classList.toggle('s2', l === 2);
+      target = lapSpeed(l);
+      badge.textContent = l === 1 ? 'x2' : (l === 2 ? 'x4 !!' : '');
+      badge.classList.toggle('pop', l > 0);
+    }
+
+    function talk() {
+      talking = true;
+      target = 0;
+      speed = 0;
+      wrap.classList.add('talk');
+      /* keep the bubble inside the page when the turtle is near an edge */
+      say.textContent = MSG;
+      bubble.style.minWidth = '';
+      var bw = bubble.offsetWidth, W = wrap.clientWidth, cx = x + turtle.offsetWidth / 2;
+      var left = Math.max(6, Math.min(W - 6 - bw, cx - bw / 2));
+      bubble.style.minWidth = bw + 'px';
+      bubble.style.setProperty('--bl', (left - x).toFixed(0) + 'px');
+      bubble.style.setProperty('--ax', (cx - left).toFixed(0) + 'px');
+      bubble.classList.add('show');
+      say.textContent = '';
+      var i = 0, chars = Array.from(MSG);
+      var t = setInterval(function () {
+        say.textContent = chars.slice(0, ++i).join('');
+        if (i >= chars.length) clearInterval(t);
+      }, reduce ? 0 : 28);
+      setTimeout(function () {
+        bubble.classList.remove('show');
+        bubble.style.minWidth = '';
+        wrap.classList.remove('talk');
+        talking = false;
+        clicks = 0;
+        setLevel(0);
+      }, 4000);
+    }
+
+    function hit() {
+      if (talking) return;
+      clicks++;
+      if (clicks === 1) setLevel(1);
+      else if (clicks === 2) setLevel(2);
+      else { setLevel(0); talk(); }
+      turtle.animate && turtle.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    }
+    turtle.addEventListener('click', hit);
+    turtle.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(); } });
+
+    /* walk: speed eases toward the target, so changes are smooth (no jumping back to the start) */
+    function frame(ts) {
+      var dt = last ? Math.min((ts - last) / 1000, 0.05) : 0;
+      last = ts;
+      speed += (target - speed) * Math.min(1, dt * 4);
+      x += speed * dt;
+      if (x > wrap.clientWidth + 10) x = -50;
+      mover.style.transform = 'translateX(' + x.toFixed(1) + 'px)';
+      wrap.classList.toggle('walking', speed > 5);
+      requestAnimationFrame(frame);
+    }
+    if (reduce) { x = 20; mover.style.transform = 'translateX(20px)'; }
+    else requestAnimationFrame(frame);
+    window.addEventListener('resize', function () { if (!talking) target = lapSpeed(level); });
+  })();
+</script>
+
 
 <script>
   function closePopup(key) {
@@ -2906,28 +3014,6 @@
         this.classList.add('active');
       }
     });
-  });
-
-  var turtleClicks = 0;
-  var turtle = document.getElementById('turtle');
-  var bubble = document.getElementById('turtle-bubble');
-  turtle.addEventListener('click', function () {
-    turtleClicks++;
-    if (turtleClicks === 1) {
-      turtle.style.animation = 'turtleWalk 7s linear infinite';
-    }
-    if (turtleClicks === 2) {
-      turtle.style.animation = 'turtleWalk 3s linear infinite';
-    }
-    if (turtleClicks === 3) {
-      turtle.style.animation = 'turtleWalk 12s linear infinite';
-      bubble.style.display = 'block';
-      setTimeout(function () {
-        bubble.style.display = 'none';
-        turtleClicks = 0;
-      }, 4000);
-    }
-
   });
 
 </script>
