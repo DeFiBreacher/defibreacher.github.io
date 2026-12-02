@@ -4,103 +4,132 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>404 — DeFiBreacher</title>
+  <meta name="robots" content="noindex">
+  <script>
+    /* the Categories tab moved to Blogs: send old /categories/<name>/ links to /blogs/<name>/ */
+    (function () {
+      var base = '';
+      var p = location.pathname;
+      var from = base + '/categories/';
+      if (p.indexOf(from) === 0 && p.length > from.length) {
+        location.replace(base + '/blogs/' + p.slice(from.length) + location.search + location.hash);
+      }
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Share+Tech+Mono&display=swap">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      height: 100%; background: #050f05;
-      display: flex; align-items: center; justify-content: center;
+      height: 100%;
+      background:
+        radial-gradient(ellipse 70% 60% at 10% 0%, #0a1226 0%, transparent 70%),
+        radial-gradient(ellipse 70% 60% at 100% 100%, #051618 0%, transparent 70%),
+        #020407;
       font-family: 'Share Tech Mono', monospace;
       overflow: hidden;
     }
-    #wrap {
-      width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: center;
-      position: relative; overflow: hidden;
-    }
+    #wrap { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
     #hex-bg { position: absolute; inset: 0; }
+    /* faint scanlines over everything, like an old monitor */
+    #wrap::after {
+      content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+      background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px);
+    }
     #content {
       position: relative; z-index: 2;
-      display: flex; flex-direction: column;
-      align-items: center; gap: 20px;
-      padding: 2rem; text-align: center;
-      max-width: 560px; width: 90vw;
+      display: flex; flex-direction: column; align-items: center; gap: 20px;
+      padding: 2rem; text-align: center; max-width: 560px; width: 90vw;
     }
-    #err-code {
+
+    /* ── 404: outline, fills left to right, then glitches now and then ── */
+    #code { position: relative; display: inline-block; user-select: none; }
+    #err-code, #err-code-fill, .gl {
       font-family: 'JetBrains Mono', monospace;
       font-size: clamp(80px, 18vw, 130px);
       font-weight: 800; line-height: 1; letter-spacing: -4px;
-      color: transparent; -webkit-text-stroke: 1px #46cadb22;
-      position: relative; user-select: none;
     }
+    #err-code { color: transparent; -webkit-text-stroke: 1px rgba(70,202,219,.2); }
     #err-code-fill {
-      position: absolute; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      font-family: 'JetBrains Mono', monospace;
-      font-size: clamp(80px, 18vw, 130px);
-      font-weight: 800; line-height: 1; letter-spacing: -4px;
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
       color: #46cadb; clip-path: inset(0 100% 0 0);
+      text-shadow: 0 0 28px rgba(70,202,219,.35);
     }
-    #err-label {
-      font-size: 11px; letter-spacing: 5px;
-      color: #46cadb55; text-transform: uppercase;
-    }
-    #scan-wrap {
-      width: 100%; height: 2px; background: #ffffff06;
-      position: relative; overflow: hidden; border-radius: 2px;
-    }
-    #scan-line {
-      height: 100%; width: 0%;
-      background: #46cadb; box-shadow: 0 0 8px #46cadb;
-      border-radius: 2px;
-    }
+    .gl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+    .gl.r { color: #ff2a6d; }
+    .gl.b { color: #2d6bff; }
+    #code.hot .gl { opacity: .75; }
+    #code.hot #err-code-fill { clip-path: polygon(0 0, 100% 0, 100% var(--c1, 40%), 0 var(--c1, 40%), 0 var(--c2, 55%), 100% var(--c2, 55%), 100% 100%, 0 100%) !important; }
+
+    #err-label { font-size: 11px; letter-spacing: 5px; color: rgba(70,202,219,.45); text-transform: uppercase; }
+    #err-label b { color: #ff4d6d; font-weight: 400; }
+
+    #scan-wrap { width: 100%; height: 2px; background: rgba(255,255,255,.04); position: relative; overflow: hidden; border-radius: 2px; }
+    #scan-line { height: 100%; width: 0%; background: linear-gradient(90deg, #46cadb, #59f8d8); box-shadow: 0 0 10px #46cadb; border-radius: 2px; }
+
+    /* ── terminal: glass ── */
     #terminal {
-      background: #040d04; border: 1px solid #46cadb1a;
-      border-radius: 6px; padding: 16px 20px;
-      width: 100%; text-align: left;
+      position: relative;
+      background: rgba(8,14,20,.72);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      border: 1px solid rgba(70,202,219,.16);
+      border-radius: 10px; width: 100%; text-align: left; overflow: hidden;
+      box-shadow: 0 20px 50px -25px #000, inset 0 1px 0 rgba(255,255,255,.04);
     }
-    #terminal-header { display: flex; gap: 6px; margin-bottom: 12px; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; }
-    .d1 { background: #ff5f5744; }
-    .d2 { background: #febc2e44; }
-    .d3 { background: #28c84044; }
-    #terminal-lines { font-size: 11px; line-height: 2; color: #00ff4177; }
-    #terminal-lines .cmd  { color: #46cadb; }
-    #terminal-lines .err  { color: #ff444488; }
-    #terminal-lines .ok   { color: #00ff4177; }
-    .cursor {
-      display: inline-block; width: 8px; height: 13px;
-      background: #46cadb99; vertical-align: -2px;
-      animation: blink .8s step-end infinite;
-    }
-    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+    #terminal-header { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid rgba(70,202,219,.1); background: rgba(70,202,219,.04); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+    .d1 { background: #ff5f57; } .d2 { background: #febc2e; } .d3 { background: #28c840; }
+    .dot { opacity: .7; }
+    #term-title { margin-left: 8px; font-size: 10.5px; color: rgba(70,202,219,.5); letter-spacing: .08em; }
+    #terminal-lines { padding: 14px 18px 16px; font-size: 12px; line-height: 2; color: rgba(0,255,65,.55); word-break: break-all; }
+    #terminal-lines .cmd { color: #46cadb; }
+    #terminal-lines .err { color: #ff6b81; }
+    #terminal-lines .ok  { color: rgba(89,248,216,.75); }
+    .cursor { display: inline-block; width: 8px; height: 14px; background: rgba(70,202,219,.8); vertical-align: -2px; animation: blink .8s step-end infinite; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+    /* ── button: a light sweeps across on hover ── */
     #home-btn {
-      font-family: 'Share Tech Mono', monospace;
-      font-size: 11px; letter-spacing: 3px; color: #46cadb;
-      border: 1px solid #46cadb33; background: none;
-      padding: 10px 28px; border-radius: 4px; cursor: pointer;
-      transition: all .2s; text-decoration: none; display: inline-block;
+      position: relative; overflow: hidden;
+      font-family: 'Share Tech Mono', monospace; font-size: 12px; letter-spacing: 3px;
+      color: #46cadb; border: 1px solid rgba(70,202,219,.3); background: rgba(70,202,219,.04);
+      padding: 11px 30px; border-radius: 6px; cursor: pointer; text-decoration: none; display: inline-block;
+      transition: color .2s, border-color .2s, background .2s, box-shadow .25s, transform .2s;
     }
-    #home-btn:hover {
-      color: #59f8d8; border-color: #59f8d866; background: #59f8d808;
+    #home-btn::before {
+      content: ''; position: absolute; top: 0; bottom: 0; left: -40%; width: 30%;
+      transform: skewX(-20deg);
+      background: linear-gradient(90deg, transparent, rgba(89,248,216,.35), transparent);
+      transition: left .55s ease;
+    }
+    #home-btn:hover { color: #59f8d8; border-color: rgba(89,248,216,.6); background: rgba(89,248,216,.06); box-shadow: 0 0 22px -6px rgba(89,248,216,.6); transform: translateY(-1px); }
+    #home-btn:hover::before { left: 120%; }
+    #home-btn:focus-visible { outline: 2px solid #59f8d8; outline-offset: 3px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cursor, #home-btn, #home-btn::before { animation: none !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
   <div id="wrap">
-    <canvas id="hex-bg"></canvas>
+    <canvas id="hex-bg" aria-hidden="true"></canvas>
     <div id="content">
-      <div style="position:relative;display:inline-block;">
-        <div id="err-code">404</div>
-        <div id="err-code-fill">404</div>
+      <div id="code" aria-label="404">
+        <div id="err-code" aria-hidden="true">404</div>
+        <div class="gl r" aria-hidden="true">404</div>
+        <div class="gl b" aria-hidden="true">404</div>
+        <div id="err-code-fill" aria-hidden="true">404</div>
       </div>
-      <div id="err-label">// access denied — page not found</div>
+      <div id="err-label">// access <b>denied</b> — page not found</div>
       <div id="scan-wrap"><div id="scan-line"></div></div>
       <div id="terminal">
         <div id="terminal-header">
           <div class="dot d1"></div>
           <div class="dot d2"></div>
           <div class="dot d3"></div>
+          <span id="term-title">defibreacher@sec: ~</span>
         </div>
         <div id="terminal-lines">
           <div id="tl1"></div>
@@ -115,116 +144,134 @@
   </div>
 
   <script>
-    const lines = [
-      { el:'tl1', cls:'cmd', text:'$ breach --target /this-page',          delay:300  },
-      { el:'tl2', cls:'err', text:'✗ ERROR 404: target not found on chain', delay:1000 },
-      { el:'tl3', cls:'ok',  text:'→ scanning contract registry...',        delay:1600 },
-      { el:'tl4', cls:'err', text:'✗ no contract deployed at this address', delay:2300 },
+    var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* terminal: shows the address that was actually requested */
+    var path = location.pathname.replace('', '') || '/';
+    if (path.length > 40) path = path.slice(0, 38) + '…';
+    var lines = [
+      { el: 'tl1', cls: 'cmd', text: '$ breach --target ' + path,             delay: 300  },
+      { el: 'tl2', cls: 'err', text: '✗ ERROR 404: target not found on chain', delay: 1000 },
+      { el: 'tl3', cls: 'ok',  text: '→ scanning contract registry...',        delay: 1600 },
+      { el: 'tl4', cls: 'err', text: '✗ no contract deployed at this address', delay: 2300 }
     ];
-
-    function typeLine(elId, cls, text, delay) {
-      setTimeout(() => {
-        const el = document.getElementById(elId);
-        el.className = cls;
-        let i = 0;
-        const id = setInterval(() => {
-          el.textContent = text.slice(0, ++i);
-          if (i >= text.length) clearInterval(id);
+    function typeLine(l) {
+      setTimeout(function () {
+        var el = document.getElementById(l.el);
+        el.className = l.cls;
+        if (REDUCE) { el.textContent = l.text; return; }
+        var i = 0;
+        var id = setInterval(function () {
+          el.textContent = l.text.slice(0, ++i);
+          if (i >= l.text.length) clearInterval(id);
         }, 22);
-      }, delay);
+      }, REDUCE ? 0 : l.delay);
     }
-    lines.forEach(l => typeLine(l.el, l.cls, l.text, l.delay));
+    lines.forEach(typeLine);
 
-    const scanLine = document.getElementById('scan-line');
-    const fill404  = document.getElementById('err-code-fill');
-    let prog = 0;
-    setTimeout(() => {
-      const iv = setInterval(() => {
-        prog = Math.min(prog + 1.2, 100);
-        scanLine.style.width = prog + '%';
-        fill404.style.clipPath = `inset(0 ${100 - prog}% 0 0)`;
-        if (prog >= 100) clearInterval(iv);
-      }, 20);
-    }, 300);
+    /* 404 fills left to right with the scan bar */
+    var scanLine = document.getElementById('scan-line');
+    var fill404 = document.getElementById('err-code-fill');
+    var code = document.getElementById('code');
+    var gls = code.querySelectorAll('.gl');
+    var prog = REDUCE ? 100 : 0;
+    function setFill() { scanLine.style.width = prog + '%'; fill404.style.clipPath = 'inset(0 ' + (100 - prog) + '% 0 0)'; }
+    setFill();
+    if (!REDUCE) {
+      setTimeout(function () {
+        var iv = setInterval(function () {
+          prog = Math.min(prog + 1.2, 100);
+          setFill();
+          if (prog >= 100) { clearInterval(iv); setTimeout(glitch, 400); }
+        }, 20);
+      }, 300);
+    }
 
-    const cv   = document.getElementById('hex-bg');
-    const ctx  = cv.getContext('2d');
-    const wrap = document.getElementById('wrap');
+    /* then it glitches every few seconds: red/blue copies jump and a slice tears out */
+    function glitch() {
+      var f = 0, frames = 4 + Math.floor(Math.random() * 5);
+      var t = setInterval(function () {
+        f++;
+        var k = 4 + Math.random() * 9;
+        gls[0].style.transform = 'translate(' + ((Math.random() * 2 - 1) * k).toFixed(1) + 'px,' + ((Math.random() * 2 - 1) * 2).toFixed(1) + 'px)';
+        gls[1].style.transform = 'translate(' + ((Math.random() * 2 - 1) * k).toFixed(1) + 'px,' + ((Math.random() * 2 - 1) * 2).toFixed(1) + 'px)';
+        var c1 = 15 + Math.random() * 55;
+        code.style.setProperty('--c1', c1.toFixed(0) + '%');
+        code.style.setProperty('--c2', (c1 + 5 + Math.random() * 14).toFixed(0) + '%');
+        code.classList.toggle('hot', Math.random() < 0.85);
+        if (f >= frames) {
+          clearInterval(t);
+          code.classList.remove('hot');
+          setTimeout(glitch, 1800 + Math.random() * 3200);
+        }
+      }, 55 + Math.random() * 30);
+    }
 
-    const HEX_R = 28;
-    const HEX_W = Math.sqrt(3) * HEX_R;
-    const ROW_H = HEX_R * 2 * 0.75;
-    const COL_W = HEX_W;
-
-    let pulses = [], frameCount = 0;
+    /* hex grid: pulses ripple out, and the hexes near the mouse light up */
+    var cv = document.getElementById('hex-bg');
+    var ctx = cv.getContext('2d');
+    var wrap = document.getElementById('wrap');
+    var HEX_R = 28, HEX_W = Math.sqrt(3) * HEX_R, ROW_H = HEX_R * 2 * 0.75, COL_W = HEX_W;
+    var pulses = [], frameCount = 0, centers = [], mouse = { x: -999, y: -999 };
 
     function sizeCanvas() {
-      cv.width  = wrap.offsetWidth;
+      cv.width = wrap.offsetWidth;
       cv.height = wrap.offsetHeight;
+      centers = [];
+      var cols = Math.ceil(cv.width / COL_W) + 2, rows = Math.ceil(cv.height / ROW_H) + 2;
+      for (var r = -1; r < rows; r++) {
+        for (var c = -1; c < cols; c++) {
+          centers.push({ cx: c * COL_W + (r % 2 === 0 ? 0 : COL_W / 2), cy: r * ROW_H });
+        }
+      }
     }
     sizeCanvas();
     window.addEventListener('resize', sizeCanvas);
+    window.addEventListener('mousemove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener('mouseleave', function () { mouse.x = mouse.y = -999; });
+    window.addEventListener('click', function (e) {
+      if (pulses.length < 7) pulses.push({ cx: e.clientX, cy: e.clientY, r: 0, maxR: cv.width * 0.6, alpha: 0.6 });
+    });
 
     function hexPath(cx, cy, r) {
       ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const a = Math.PI / 180 * (60 * i - 30);
-        const x = cx + r * Math.cos(a);
-        const y = cy + r * Math.sin(a);
-        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      for (var i = 0; i < 6; i++) {
+        var a = Math.PI / 180 * (60 * i - 30);
+        var x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       }
       ctx.closePath();
-    }
-
-    function getCenters() {
-      const centers = [];
-      const cols = Math.ceil(cv.width  / COL_W) + 2;
-      const rows = Math.ceil(cv.height / ROW_H) + 2;
-      for (let r = -1; r < rows; r++) {
-        for (let c = -1; c < cols; c++) {
-          const cx = c * COL_W + (r % 2 === 0 ? 0 : COL_W / 2);
-          const cy = r * ROW_H;
-          centers.push({ cx, cy });
-        }
-      }
-      return centers;
     }
 
     function draw() {
       ctx.clearRect(0, 0, cv.width, cv.height);
       frameCount++;
-
       if (frameCount % 90 === 0 && pulses.length < 5) {
-        const centers = getCenters();
-        const c = centers[Math.floor(Math.random() * centers.length)];
+        var c = centers[Math.floor(Math.random() * centers.length)];
         pulses.push({ cx: c.cx, cy: c.cy, r: 0, maxR: cv.width * 0.6, alpha: 0.5 });
       }
-
-      getCenters().forEach(({ cx, cy }) => {
-        let glow = 0;
-        pulses.forEach(p => {
-          const dist = Math.hypot(cx - p.cx, cy - p.cy);
-          const diff = Math.abs(dist - p.r);
-          if (diff < HEX_W * 1.5)
-            glow = Math.max(glow, (1 - diff / (HEX_W * 1.5)) * p.alpha);
-        });
-
+      for (var i = 0; i < centers.length; i++) {
+        var cx = centers[i].cx, cy = centers[i].cy, glow = 0;
+        for (var j = 0; j < pulses.length; j++) {
+          var p = pulses[j];
+          var diff = Math.abs(Math.hypot(cx - p.cx, cy - p.cy) - p.r);
+          if (diff < HEX_W * 1.5) glow = Math.max(glow, (1 - diff / (HEX_W * 1.5)) * p.alpha);
+        }
+        var md = Math.hypot(cx - mouse.x, cy - mouse.y);
+        if (md < 140) glow = Math.max(glow, (1 - md / 140) * 0.55);
         hexPath(cx, cy, HEX_R - 1);
-        ctx.strokeStyle = `rgba(70,202,219,${0.03 + glow * 0.12})`;
-        ctx.lineWidth = 0.5;
+        ctx.strokeStyle = 'rgba(70,202,219,' + (0.035 + glow * 0.16) + ')';
+        ctx.lineWidth = 0.6;
         ctx.stroke();
-
         if (glow > 0.1) {
-          ctx.fillStyle = `rgba(70,202,219,${glow * 0.04})`;
+          ctx.fillStyle = 'rgba(70,202,219,' + (glow * 0.05) + ')';
           ctx.fill();
         }
-      });
-
+      }
       pulses = pulses
-        .map(p => ({ ...p, r: p.r + 2.5, alpha: p.alpha * 0.992 }))
-        .filter(p => p.alpha > 0.01 && p.r < p.maxR);
-
-      requestAnimationFrame(draw);
+        .map(function (p) { return { cx: p.cx, cy: p.cy, r: p.r + 2.5, maxR: p.maxR, alpha: p.alpha * 0.992 }; })
+        .filter(function (p) { return p.alpha > 0.01 && p.r < p.maxR; });
+      if (!REDUCE) requestAnimationFrame(draw);
     }
     draw();
   </script>
