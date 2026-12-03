@@ -3857,6 +3857,33 @@ Promise.all([
       transform: rotate(45deg);
     }
 
+    /* rare Jarvis lines: wrap, type in, small nod from the butler */
+    #thought-bubble.jv-say {
+      white-space: normal;
+      width: max-content;
+      max-width: min(250px, 70vw);
+      line-height: 1.5;
+      font-weight: 500;
+      color: var(--dfb-fg);
+      text-align: left;
+    }
+    #thought-bubble.jv-say::before {
+      content: 'Jarvis';
+      display: block;
+      font: 700 9.5px 'JetBrains Mono', monospace;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--dfb-accent-2);
+      margin-bottom: 3px;
+    }
+    #thought-bubble .jv-cur {
+      display: inline-block; width: 6px; height: 11px; margin-left: 2px; vertical-align: -1px;
+      background: var(--dfb-accent-2); animation: jvBlink .7s steps(1) infinite;
+    }
+    @keyframes jvBlink { 50% { opacity: 0; } }
+    #assistant-bubble.jv-talk #bubble-icon { animation: jvNod .9s ease-in-out 2; }
+    @keyframes jvNod { 25% { transform: rotate(-10deg); } 50% { transform: rotate(6deg) translateY(-2px); } 75% { transform: rotate(-3deg); } }
+
     /* ── Panel ── */
     #assistant-panel {
       position: fixed;
@@ -4360,391 +4387,419 @@ Promise.all([
         if (asstOpen && !panel.contains(e.target) && !bubble.contains(e.target)) toggleAssistant(false);
       });
 
-      /* "Need help?" shows 3 times, then stops; never after the chat was opened */
+      /* the tip bubble runs on a steady 9s beat. every beat shows "Need help?" (H)
+         or a Jarvis line (J). after each H, the chance of a J depends on how many H in a row:
+         1 H: rare, 2 H: uncommon, 3 H: always. a J resets the count.
+         after the chat has been opened, H stays hidden but the beat (and the J chances) carry on */
+      var JV_BEAT = 9000, hStreak = 0;
       function cycleThought() {
-        if (asstOpen || bubble.classList.contains('seen') || thoughtCount >= 3) return;
-        thoughtCount++;
-        thought.classList.add('show');
-        setTimeout(function () { thought.classList.remove('show'); }, 3200);
-        setTimeout(cycleThought, 9000);
+        if (!asstOpen && !jvBusy) {
+          var talk = hStreak > 0 && (jvFast || Math.random() < JV_CHANCE[Math.min(hStreak, 3) - 1]);
+          if (talk && jvSay(jvPick())) {
+            hStreak = 0;
+          } else {
+            hStreak++;
+            if (!bubble.classList.contains('seen')) {
+              thought.classList.add('show');
+              setTimeout(function () { thought.classList.remove('show'); }, 3200);
+            }
+          }
+        }
+        setTimeout(cycleThought, JV_BEAT);
       }
       setTimeout(cycleThought, 2500);
+
+      /* ── rare Jarvis lines ──
+         tied to the "Need help?" beat (see cycleThought),
+         at most 3 per page, never while the chat is open or the tab is hidden */
+      var JV = {
+        any: [
+          "Welcome. Do make yourself at home.",
+          "Sir is deep in an audit at the moment. I'm at your service in the meantime.",
+          "Should you need anything at all, I'm right here.",
+          "A gentle reminder: never trust a spot price.",
+          "Every system checked and in good order, I'm pleased to say.",
+          "Take your time. There's no rush here.",
+          "Some say this site holds a few secrets. I'm sure I couldn't say.",
+          "Might I suggest the terminal? It's rather more talkative than it looks.",
+          "Thank you for stopping by. It's a pleasure to have you.",
+          "Should you find a bug, Sir would be most grateful to hear of it.",
+          "A cup of tea would suit this moment rather well, I think.",
+          "If you're feeling curious, perhaps try \u2191\u2191\u2193\u2193 on your keyboard."
+        ],
+        night: [
+          "It's rather late. Do look after yourself.",
+          "Working late as well, I see. Rest well when you can."
+        ],
+        pages: {
+          '/audits/': "Each of these reports was a careful piece of work. Do have a look.",
+          '/terminal/': "Do mind the sudo command, if I may.",
+          '/ctf/': "I'm afraid I can't share the flags, but I wish you the very best of luck.",
+          '/blogs/': "These posts reward a slow read. Perhaps with a cup of tea.",
+          '/reading/': "Sir's reading shelf. A few fine choices, if I may say.",
+          '/bucket-list/': "A fine list of ambitions. Sir is working through it steadily."
+        },
+        back: "Welcome back. Lovely to see you again.",
+        idle: "Still with us? Take all the time you need."
+      };
+      var jvSaid = 0, jvMax = Infinity, jvBusy = false, jvUsed = {}, jvIdleT = null, jvIdleDone = false;
+      var jvFast = /[?&]jarvis=talk/.test(location.search); /* add ?jarvis=talk to any URL to test quickly */
+      var jvVisits = 0;
+      try { jvVisits = (+localStorage.getItem('dfb-jv-visits') || 0) + 1; localStorage.setItem('dfb-jv-visits', jvVisits); } catch (e) {}
+
+      function jvPick() {
+        var path = location.pathname.replace(/\/?$/, '/'), pool = [];
+        Object.keys(JV.pages).forEach(function (p) { if (path.indexOf(p) === 0) pool.push(JV.pages[p], JV.pages[p]); });
+        var h = new Date().getHours();
+        if (h >= 0 && h < 5) pool = pool.concat(JV.night, JV.night);
+        if (jvVisits >= 3 && !jvUsed[JV.back]) pool.push(JV.back);
+        pool = pool.concat(JV.any).filter(function (l) { return !jvUsed[l]; });
+        if (!pool.length) { jvUsed = {}; return jvPick(); }
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      function jvSay(line) {
+        if (!line || jvBusy || asstOpen || document.hidden || thought.classList.contains('show')) return false;
+        jvBusy = true; jvUsed[line] = 1; jvSaid++;
+        var keep = thought.textContent;
+        thought.classList.add('jv-say');
+        thought.innerHTML = '<span class="jv-t"></span><span class="jv-cur"></span>';
+        var t = thought.querySelector('.jv-t'), cur = thought.querySelector('.jv-cur'), i = 0;
+        thought.classList.add('show');
+        bubble.classList.add('jv-talk');
+        var stay = Math.max(3200, Math.min(7000, 1800 + line.length * 70)); /* total time on screen */
+        var hideT = setTimeout(finish, stay);
+        (function type() {
+          if (asstOpen) { clearTimeout(hideT); return finish(); }
+          t.textContent = line.slice(0, ++i);
+          if (i < line.length) setTimeout(type, 16);
+          else cur.remove();
+        })();
+        function finish() {
+          thought.classList.remove('show');
+          bubble.classList.remove('jv-talk');
+          setTimeout(function () { thought.classList.remove('jv-say'); thought.textContent = keep; jvBusy = false; }, 400);
+        }
+        return true;
+      }
+
+      var JV_CHANCE = [0.15, 0.4, 1]; /* after 1, 2, 3 "Need help?" in a row */
+
+      /* one-off line if the visitor goes idle for 2 minutes */
+      function jvIdleReset() {
+        clearTimeout(jvIdleT);
+        if (jvIdleDone) return;
+        jvIdleT = setTimeout(function () { if (jvSaid < jvMax + 1 && jvSay(JV.idle)) jvIdleDone = true; }, jvFast ? 20000 : 120000);
+      }
+      ['scroll', 'pointermove', 'keydown', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, jvIdleReset, { passive: true }); });
+      jvIdleReset();
+      window.dfbJarvisSay = function () { jvSay(jvPick()); };
+      try { console.info('[jarvis] lines ready'); } catch (e) {}
     })();
   </script>
 <!-- Konami Code Easter Egg -->
-<div id="konami-overlay" style="display:none;">
+<div id="konami-overlay" aria-hidden="true" hidden>
+  <div class="kn-noise"></div>
+  <div class="kn-scan"></div>
 
-  <!-- Phase 1: Hack Sequence -->
-  <div id="konami-hack" class="konami-phase">
-    <div id="hack-terminal">
-      <div id="hack-lines"></div>
-      <div class="hack-cursor">█</div>
+  <!-- Phase 1: Hack sequence -->
+  <section id="konami-hack" class="kn-phase">
+    <div class="kn-term">
+      <div class="kn-term-hd"><i></i><i></i><i></i><span>root@defibreacher: ~/exploit</span></div>
+      <div id="hack-lines" class="kn-term-body"></div>
     </div>
-  </div>
+  </section>
 
   <!-- Phase 2: Dragon Ball moment -->
-  <div id="konami-dbz" class="konami-phase" style="display:none;">
-    <div id="dbz-wrap">
-      <div id="dbz-scouter">SCOUTER READING...</div>
-      <div id="dbz-counter">0</div>
-      <div id="dbz-line" style="display:none;">
-        <span id="dbz-text"></span>
+  <section id="konami-dbz" class="kn-phase" hidden>
+    <div class="kn-aura"></div>
+    <div class="kn-scouter">
+      <svg class="kn-reticle" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="92" />
+        <circle cx="100" cy="100" r="62" stroke-dasharray="4 7" />
+        <path d="M100 0v30M100 170v30M0 100h30M170 100h30" />
+        <path class="kn-sweep" d="M100 100 L100 8 A92 92 0 0 1 165 35 Z" />
+      </svg>
+      <svg class="kn-crack" viewBox="0 0 200 200" aria-hidden="true">
+        <path d="M100 100 L62 40 L70 18 M100 100 L150 60 L176 64 M100 100 L118 160 L108 190 M100 100 L40 120 L14 112 M62 40 L44 46 M150 60 L160 38 M118 160 L140 170 M40 120 L32 142" />
+      </svg>
+      <div class="kn-hud">
+        <div id="dbz-scouter" class="kn-hud-lbl">SCOUTER READING...</div>
+        <div id="dbz-counter" class="kn-count">0</div>
+        <div class="kn-hud-unit">POWER LEVEL</div>
       </div>
-      <div id="dbz-scouter-break" style="display:none;">💥 SCOUTER DESTROYED 💥</div>
     </div>
+    <div id="dbz-line" class="kn-line" hidden><span id="dbz-text"></span></div>
+    <div id="dbz-scouter-break" class="kn-break" hidden>💥 SCOUTER DESTROYED 💥</div>
     <audio id="dbz-audio" src="/assets/audio/vegeta.mp3" preload="none"></audio>
-  </div>
+  </section>
 
   <!-- Phase 3: Message -->
-  <div id="konami-message" class="konami-phase" style="display:none;">
-    <div id="message-wrap">
-      <div class="msg-terminal-header">
-        <span class="t-dot-k red"></span>
-        <span class="t-dot-k yellow"></span>
-        <span class="t-dot-k green"></span>
-        <span style="font-size:0.75rem; color:var(--dfb-muted); margin-left:8px; font-family:'JetBrains Mono',monospace;">From
-          Shorya aka DeFiBreacher</span>
-      </div>
-      <div id="message-content">
+  <section id="konami-message" class="kn-phase" hidden>
+    <div class="kn-msg" role="dialog" aria-modal="true" aria-labelledby="kn-from">
+      <div class="kn-term-hd"><i></i><i></i><i></i><span id="kn-from">From Shorya aka DeFiBreacher</span></div>
+      <div id="message-content" class="kn-msg-body">
         <!-- YOUR MESSAGE GOES HERE -->
         <p>Man, i love technology!</p>
         <p>The potential is limitless!</p>
         <p>Hope you have a good day!</p>
         <!-- END MESSAGE -->
       </div>
-      <button id="konami-close">[ close ]</button>
+      <div class="kn-msg-foot">
+        <span class="kn-badge">🏆 secret unlocked</span>
+        <button id="konami-close" type="button">[ close ]</button>
+      </div>
     </div>
-  </div>
-
+  </section>
 </div>
 
 <style>
   #konami-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.97);
     z-index: 99998;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: 'JetBrains Mono', monospace;
-  }
-
-  .konami-phase {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  #hack-terminal {
-    width: 600px;
-    max-width: 90vw;
-    padding: 2rem;
-  }
-
-  #hack-lines .hack-line {
-    font-size: 0.85rem;
-    color: var(--dfb-accent-2);
-    line-height: 1.8;
-    opacity: 0;
-    animation: fadeInLine 0.1s forwards;
-  }
-
-  .hack-line.red {
-    color: var(--dfb-tag-b);
-  }
-
-  .hack-line.white {
-    color: var(--dfb-bright);
-  }
-
-  .hack-line.dim {
-    color: var(--dfb-muted);
-  }
-
-  @keyframes fadeInLine {
-    to {
-      opacity: 1;
-    }
-  }
-
-  .hack-cursor {
-    color: var(--dfb-accent-2);
-    animation: blink 0.7s step-end infinite;
-    font-size: 0.85rem;
-  }
-
-  @keyframes blink {
-
-    0%,
-    100% {
-      opacity: 1
-    }
-
-    50% {
-      opacity: 0
-    }
-  }
-
-  #dbz-wrap {
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  #dbz-scouter {
-    font-size: 0.9rem;
-    color: var(--dfb-accent);
-    letter-spacing: 0.2em;
-    animation: scanPulse 0.5s ease-in-out infinite;
-  }
-
-  @keyframes scanPulse {
-
-    0%,
-    100% {
-      opacity: 1
-    }
-
-    50% {
-      opacity: 0.4
-    }
-  }
-
-  #dbz-counter {
-    font-size: 5rem;
-    font-weight: 700;
-    color: var(--dfb-gold);
-    text-shadow: 0 0 20px var(--dfb-gold), 0 0 40px color-mix(in srgb, var(--dfb-gold) 50%, transparent);
-    line-height: 1;
-  }
-
-  #dbz-line {
-    font-size: 1.4rem;
-    color: var(--dfb-bright);
-    text-align: center;
-    max-width: 500px;
-    line-height: 1.6;
-    white-space: pre-line;
-  }
-
-  #dbz-scouter-break {
-    font-size: 1.2rem;
-    color: var(--dfb-tag-b);
-    animation: glitchText 0.3s ease-in-out infinite;
-  }
-
-  @keyframes glitchText {
-
-    0%,
-    100% {
-      transform: translate(0)
-    }
-
-    33% {
-      transform: translate(-3px, 1px)
-    }
-
-    66% {
-      transform: translate(3px, -1px)
-    }
-  }
-
-  #message-wrap {
-    width: 640px;
-    max-width: 90vw;
-    background: var(--dfb-surface-2);
-    border: 1px solid var(--dfb-accent-2-border);
-    border-radius: 8px;
+    background: radial-gradient(ellipse at 50% 40%, rgba(10, 20, 28, .96), rgba(0, 0, 0, .985) 70%);
     overflow: hidden;
-    box-shadow: 0 0 40px color-mix(in srgb, var(--dfb-accent-2) 12%, transparent);
-    animation: fadeInMsg 0.5s ease;
+    animation: kn-in .35s ease both;
   }
-
-  @keyframes fadeInMsg {
-    from {
-      opacity: 0;
-      transform: translateY(20px)
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0)
-    }
+  #konami-overlay[hidden], #konami-overlay [hidden] { display: none !important; }
+  @keyframes kn-in { from { opacity: 0; } }
+  /* moving film grain + scanlines */
+  .kn-noise {
+    position: absolute; inset: -50%; pointer-events: none; opacity: .06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: kn-grain .5s steps(4) infinite;
   }
-
-  .msg-terminal-header {
-    background: var(--dfb-surface);
-    padding: 10px 16px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    border-bottom: 1px solid var(--dfb-border);
+  @keyframes kn-grain { 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -2%); } }
+  .kn-scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px); }
+  /* whole-screen glitch between phases */
+  #konami-overlay.kn-glitch { animation: kn-glitch .35s steps(2) both; }
+  @keyframes kn-glitch {
+    0%   { filter: none; transform: none; }
+    20%  { filter: drop-shadow(-6px 0 #ff2a6d) drop-shadow(6px 0 #2d6bff); transform: translate(4px, -2px) skewX(-3deg); }
+    40%  { filter: invert(.15) drop-shadow(5px 0 #ff2a6d); transform: translate(-5px, 2px); }
+    60%  { filter: drop-shadow(-4px 0 #2d6bff); transform: translate(3px, 0) skewX(2deg); }
+    100% { filter: none; transform: none; }
   }
+  .kn-phase { position: relative; z-index: 1; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem; padding: 1rem; }
 
-  .t-dot-k {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
+  /* ── phase 1: terminal ── */
+  .kn-term, .kn-msg {
+    width: 640px; max-width: 92vw; border-radius: 12px; overflow: hidden;
+    background: rgba(6, 12, 16, .9);
+    border: 1px solid rgba(78, 201, 176, .3);
+    box-shadow: 0 30px 80px -30px #000, 0 0 50px -20px rgba(78, 201, 176, .45);
   }
+  .kn-term-hd { display: flex; align-items: center; gap: 7px; padding: 10px 14px; background: rgba(78, 201, 176, .06); border-bottom: 1px solid rgba(78, 201, 176, .15); }
+  .kn-term-hd i { width: 11px; height: 11px; border-radius: 50%; background: #ff5f57; }
+  .kn-term-hd i:nth-child(2) { background: #febc2e; } .kn-term-hd i:nth-child(3) { background: #28c840; }
+  .kn-term-hd span { margin-left: 8px; font-size: .75rem; color: #6b7686; letter-spacing: .04em; }
+  .kn-term-body { padding: 1.2rem 1.4rem 1.4rem; min-height: 290px; }
+  .hack-line { font-size: .85rem; line-height: 1.9; color: #4ec9b0; white-space: pre-wrap; word-break: break-word; }
+  .hack-line.red { color: #ff4d6d; text-shadow: 0 0 10px rgba(255, 77, 109, .45); animation: kn-shake .3s steps(3); }
+  .hack-line.white { color: #e6edf3; }
+  .hack-line.dim { color: #6b7686; }
+  .hack-line .kn-cur { display: inline-block; width: .55em; height: 1em; margin-left: 2px; vertical-align: -2px; background: currentColor; animation: kn-blink .7s steps(1) infinite; }
+  .kn-bar { display: inline-block; width: 160px; height: 9px; margin: 0 6px; vertical-align: 0; border: 1px solid rgba(78, 201, 176, .5); border-radius: 2px; overflow: hidden; }
+  .kn-bar b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4ec9b0, #59f8d8); box-shadow: 0 0 8px #59f8d8; transition: width .38s steps(10); }
+  @keyframes kn-blink { 50% { opacity: 0; } }
+  @keyframes kn-shake { 33% { transform: translateX(-3px); } 66% { transform: translateX(3px); } }
 
-  .t-dot-k.red {
-    background: var(--dfb-tag-b);
-  }
+  /* ── phase 2: scouter ── */
+  .kn-aura { position: absolute; left: 50%; top: 42%; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; border-radius: 50%; background: radial-gradient(circle, rgba(255, 196, 0, .32), rgba(255, 140, 0, .12) 40%, transparent 70%); filter: blur(8px); animation: kn-aura 1.1s ease-in-out infinite; pointer-events: none; }
+  #konami-dbz.kn-rising .kn-aura { animation-duration: .35s; }
+  @keyframes kn-aura { 50% { transform: scale(1.08); opacity: .75; } }
+  .kn-scouter { position: relative; width: min(360px, 78vw); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 40% 35%, rgba(120, 255, 140, .22), rgba(20, 120, 40, .28) 60%, rgba(0, 40, 10, .45)); border: 2px solid rgba(120, 255, 140, .55); box-shadow: inset 0 0 50px rgba(120, 255, 140, .25), 0 0 40px rgba(120, 255, 140, .25); }
+  #konami-dbz.kn-rising .kn-scouter { animation: kn-jitter .12s steps(2) infinite; }
+  @keyframes kn-jitter { 50% { transform: translate(1px, -1px); } }
+  .kn-reticle, .kn-crack { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .kn-reticle circle, .kn-reticle path { fill: none; stroke: rgba(150, 255, 160, .6); stroke-width: 1.2; }
+  .kn-reticle .kn-sweep { fill: rgba(150, 255, 160, .12); stroke: none; transform-origin: 100px 100px; animation: kn-spin 1.6s linear infinite; }
+  @keyframes kn-spin { to { transform: rotate(360deg); } }
+  .kn-crack path { fill: none; stroke: rgba(230, 255, 235, .95); stroke-width: 1.6; stroke-linejoin: round; stroke-dasharray: 600; stroke-dashoffset: 600; }
+  #konami-dbz.kn-broken .kn-crack path { animation: kn-crack .35s ease-out forwards; }
+  #konami-dbz.kn-broken .kn-scouter { animation: kn-boom .5s ease-out; border-color: rgba(255, 120, 120, .7); }
+  #konami-dbz.kn-broken .kn-reticle .kn-sweep { animation: none; opacity: 0; }
+  @keyframes kn-crack { to { stroke-dashoffset: 0; } }
+  @keyframes kn-boom { 10% { transform: scale(1.06) translate(-6px, 4px); } 30% { transform: scale(.98) translate(5px, -3px); } 50% { transform: translate(-3px, 2px); } }
+  .kn-hud { position: relative; text-align: center; color: #9bff9f; text-shadow: 0 0 10px rgba(120, 255, 140, .8); }
+  .kn-hud-lbl { font-size: .78rem; letter-spacing: .25em; animation: kn-blink 1s steps(1) infinite; }
+  .kn-count { font-size: clamp(3rem, 12vw, 5rem); font-weight: 800; line-height: 1.1; color: #ffd84d; text-shadow: 0 0 20px #ffb300, 0 0 46px rgba(255, 179, 0, .6); font-variant-numeric: tabular-nums; }
+  .kn-hud-unit { font-size: .66rem; letter-spacing: .3em; opacity: .8; }
+  .kn-line { font-size: clamp(1.05rem, 3.4vw, 1.4rem); color: #fff; text-align: center; max-width: 560px; line-height: 1.6; white-space: pre-line; padding: .8rem 1.2rem; border-left: 3px solid #ffb300; background: rgba(255, 179, 0, .06); border-radius: 0 8px 8px 0; }
+  .kn-break { font-size: 1.15rem; font-weight: 800; letter-spacing: .08em; color: #ff4d6d; text-shadow: 0 0 14px rgba(255, 77, 109, .7); animation: kn-shake .25s steps(3) infinite; }
 
-  .t-dot-k.yellow {
-    background: var(--dfb-gold);
-  }
+  /* ── phase 3: message ── */
+  .kn-msg { animation: kn-msg .55s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes kn-msg { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+  .kn-msg-body { padding: 2rem 2rem 1rem; color: #e6edf3; font-size: .98rem; line-height: 1.9; }
+  .kn-msg-body p { margin: 0 0 .7rem; opacity: 0; transform: translateY(6px); animation: kn-p .5s ease forwards; }
+  .kn-msg-body p:nth-child(1) { animation-delay: .35s; } .kn-msg-body p:nth-child(2) { animation-delay: .75s; } .kn-msg-body p:nth-child(3) { animation-delay: 1.15s; } .kn-msg-body p:nth-child(4) { animation-delay: 1.55s; }
+  @keyframes kn-p { to { opacity: 1; transform: none; } }
+  .kn-msg-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0 2rem 1.6rem; }
+  .kn-badge { font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #ffd84d; padding: 5px 10px; border-radius: 999px; background: rgba(255, 179, 0, .1); box-shadow: inset 0 0 0 1px rgba(255, 179, 0, .35); }
+  #konami-close { position: relative; overflow: hidden; background: transparent; border: 1px solid rgba(78, 201, 176, .4); color: #4ec9b0; font: 600 .82rem 'JetBrains Mono', monospace; padding: 7px 22px; cursor: pointer; border-radius: 6px; transition: background .2s, color .2s, border-color .2s, box-shadow .25s; }
+  #konami-close:hover { background: rgba(78, 201, 176, .12); color: #59f8d8; border-color: #59f8d8; box-shadow: 0 0 18px -6px #59f8d8; }
+  #konami-close:focus-visible { outline: 2px solid #59f8d8; outline-offset: 3px; }
 
-  .t-dot-k.green {
-    background: var(--dfb-accent-2);
-  }
-
-  #message-content {
-    padding: 2rem;
-    color: var(--dfb-bright);
-    font-size: 0.92rem;
-    line-height: 1.9;
-  }
-
-  #message-content p {
-    margin-bottom: 1rem;
-  }
-
-  #konami-close {
-    display: block;
-    margin: 0 auto 1.5rem;
-    background: transparent;
-    border: 1px solid var(--dfb-accent-2-border);
-    color: var(--dfb-accent-2);
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.82rem;
-    padding: 6px 20px;
-    cursor: pointer;
-    border-radius: 4px;
-    transition: all 0.2s;
-  }
-
-  #konami-close:hover {
-    background: var(--dfb-accent-2-dim);
-    border-color: var(--dfb-accent-2);
+  @media (prefers-reduced-motion: reduce) {
+    #konami-overlay, #konami-overlay * { animation: none !important; transition: none !important; }
+    .kn-msg-body p { opacity: 1; transform: none; }
+    #konami-dbz.kn-broken .kn-crack path { stroke-dashoffset: 0; }
   }
 </style>
 
 <script>
-  var konamiCode = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-  var konamiIndex = 0;
+  (function () {
+    var CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+    var idx = 0, running = false, timers = [];
+    var ov = document.getElementById('konami-overlay');
+    if (!ov) return;
+    var hack = document.getElementById('konami-hack');
+    var dbz = document.getElementById('konami-dbz');
+    var msg = document.getElementById('konami-message');
+    var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function later(fn, ms) { timers.push(setTimeout(fn, REDUCE ? Math.min(ms, 300) : ms)); }
 
-  document.addEventListener('keydown', function (e) {
-    if (e.key === konamiCode[konamiIndex]) {
-      konamiIndex++;
-      if (konamiIndex === konamiCode.length) {
-        konamiIndex = 0;
-        startKonami();
-      }
-    } else {
-      konamiIndex = 0;
-    }
-  });
-
-  function startKonami() {
-    document.getElementById('konami-overlay').style.display = 'flex';
-    startHackSequence();
-  }
-
-  var hackLines = [
-    { text: '> Initializing taking over the protocol...', cls: '', delay: 0 },
-    { text: '> Scanning target: DeFiBreacher', cls: '', delay: 400 },
-    { text: '> Bypassing firewall... [░░░░░░░░░░] 0%', cls: '', delay: 800 },
-    { text: '> Bypassing firewall... [██████████] 100%', cls: '', delay: 1200 },
-    { text: '> Firewall bypassed.', cls: 'white', delay: 1600 },
-    { text: '> Injecting payload...', cls: '', delay: 2000 },
-    { text: '> ERROR: Payload rejected. The target....THE TARGET is too powerful.', cls: 'red', delay: 2500 },
-    { text: '> Attempting override...', cls: '', delay: 3000 },
-    { text: '> Reading power levels...', cls: 'dim', delay: 3500 },
-    { text: '> WARNING: Power level exceeds measurable range.', cls: 'red', delay: 4000 },
-  ];
-
-  function startHackSequence() {
-    try { document.getElementById('dbz-audio').play(); } catch (e) { }
-    var container = document.getElementById('hack-lines');
-    container.innerHTML = '';
-    hackLines.forEach(function (line) {
-      setTimeout(function () {
-        var div = document.createElement('div');
-        div.className = 'hack-line ' + line.cls;
-        div.textContent = line.text;
-        container.appendChild(div);
-      }, line.delay);
+    document.addEventListener('keydown', function (e) {
+      if (running) { if (e.key === 'Escape') close(); return; }
+      var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === CODE[idx]) { idx++; if (idx === CODE.length) { idx = 0; start(); } }
+      else idx = (k === CODE[0]) ? 1 : 0;
     });
-    setTimeout(function () {
-      document.getElementById('konami-hack').style.display = 'none';
-      document.getElementById('konami-dbz').style.display = 'flex';
-      startDBZ();
-    }, 5000);
-  }
 
-  function startDBZ() {
-    var counter = document.getElementById('dbz-counter');
-    var target = 9001;
-    var duration = 2000;
-    var start = null;
+    /* phones have no arrow keys: swipe up, up, down, down, left, right, left, right, then tap twice */
+    var SW = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'tap', 'tap'], si = 0, t0 = null;
+    document.addEventListener('touchstart', function (e) { if (!running && e.touches.length === 1) t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (running || !t0) return;
+      var t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y, ax = Math.abs(dx), ay = Math.abs(dy), g;
+      t0 = null;
+      if (ax < 12 && ay < 12) g = 'tap';
+      else if (ax > ay && ax > 40) g = dx > 0 ? 'right' : 'left';
+      else if (ay > 40) g = dy > 0 ? 'down' : 'up';
+      else return;
+      if (g === SW[si]) { si++; if (si === SW.length) { si = 0; start(); } }
+      else si = (g === SW[0]) ? 1 : 0;
+    }, { passive: true });
 
-    function countUp(timestamp) {
-      if (!start) start = timestamp;
-      var progress = Math.min((timestamp - start) / duration, 1);
-      counter.textContent = Math.floor(progress * target).toLocaleString();
-      if (progress < 1) {
-        requestAnimationFrame(countUp);
-      } else {
-        counter.textContent = '9,000+';
-        showVegetaLine();
-      }
+    function playAudio() {
+      try { var a = document.getElementById('dbz-audio'); a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
     }
-    requestAnimationFrame(countUp);
-  }
 
-  function showVegetaLine() {
-    document.getElementById('dbz-scouter').style.display = 'none';
-    var lineEl = document.getElementById('dbz-line');
-    var textEl = document.getElementById('dbz-text');
-    lineEl.style.display = 'block';
-    var vegeta = '"What?! 9,000?!\nThere\'s no way that can be right!"';
-    var i = 0;
-    function typeVegeta() {
-      if (i < vegeta.length) {
-        textEl.textContent += vegeta[i];
-        i++;
-        setTimeout(typeVegeta, 40);
-      } else {
-        setTimeout(function () {
-          document.getElementById('dbz-scouter-break').style.display = 'block';
-          setTimeout(function () {
-            document.getElementById('konami-dbz').style.display = 'none';
-            document.getElementById('konami-message').style.display = 'flex';
-          }, 2000);
+    function glitch() { ov.classList.remove('kn-glitch'); void ov.offsetWidth; ov.classList.add('kn-glitch'); }
+    function show(el) { [hack, dbz, msg].forEach(function (p) { p.hidden = p !== el; }); }
+
+    var LINES = [
+      { text: '> Initializing taking over the protocol...', cls: '' },
+      { text: '> Scanning target: DeFiBreacher', cls: '' },
+      { text: '> Bypassing firewall... ', cls: '', bar: true },
+      { text: '> Firewall bypassed.', cls: 'white' },
+      { text: '> Injecting payload...', cls: '' },
+      { text: '> ERROR: Payload rejected. The target....THE TARGET is too powerful.', cls: 'red', audio: 'Payload rejected' },
+      { text: '> Attempting override...', cls: '' },
+      { text: '> Reading power levels...', cls: 'dim' },
+      { text: '> WARNING: Power level exceeds measurable range.', cls: 'red' }
+    ];
+
+    function typeLine(box, l, done) {
+      var div = document.createElement('div');
+      div.className = 'hack-line ' + l.cls;
+      var txt = document.createElement('span'), cur = document.createElement('span');
+      cur.className = 'kn-cur';
+      div.appendChild(txt); div.appendChild(cur); box.appendChild(div);
+      var i = 0;
+      var iv = setInterval(function () {
+        txt.textContent = l.text.slice(0, ++i);
+        if (l.audio && !l.played && txt.textContent.indexOf(l.audio) > -1) { l.played = true; playAudio(); }
+        if (i >= l.text.length) {
+          clearInterval(iv);
+          if (l.bar) {
+            var bar = document.createElement('span'); bar.className = 'kn-bar'; bar.innerHTML = '<b></b>';
+            var pct = document.createElement('span'); pct.textContent = ' 0%';
+            div.insertBefore(bar, cur); div.insertBefore(pct, cur);
+            var p = 0;
+            var pv = setInterval(function () {
+              p = Math.min(100, p + 10); bar.firstChild.style.width = p + '%'; pct.textContent = ' ' + p + '%';
+              if (p >= 100) { clearInterval(pv); cur.remove(); done(); }
+            }, 45);
+            timers.push(pv);
+          } else { cur.remove(); done(); }
+        }
+      }, REDUCE ? 0 : 14);
+      timers.push(iv);
+    }
+
+    function start() {
+      running = true;
+      ov.hidden = false; ov.setAttribute('aria-hidden', 'false');
+      document.documentElement.style.overflow = 'hidden';
+      show(hack);
+      try { document.getElementById('dbz-audio').load(); } catch (e) {} /* fetch early so it is ready on cue */
+      var box = document.getElementById('hack-lines'); box.innerHTML = '';
+      LINES.forEach(function (l) { l.played = false; });
+      var n = 0;
+      (function next() {
+        if (!running) return;
+        if (n >= LINES.length) { later(function () { glitch(); later(startDBZ, 180); }, 500); return; }
+        var l = LINES[n++];
+        typeLine(box, l, function () { if (l.cls === 'red') glitch(); later(next, l.cls === 'red' ? 420 : 160); });
+      })();
+    }
+
+    function startDBZ() {
+      if (!running) return;
+      show(dbz);
+      dbz.className = 'kn-phase kn-rising';
+      var counter = document.getElementById('dbz-counter'), target = 9001, dur = 2000, s = null;
+      function up(ts) {
+        if (!running) return;
+        if (!s) s = ts;
+        var p = Math.min((ts - s) / dur, 1), e = 1 - Math.pow(1 - p, 2);
+        counter.textContent = Math.floor(e * target).toLocaleString();
+        if (p < 1) requestAnimationFrame(up);
+        else { counter.textContent = '9,000+'; dbz.classList.remove('kn-rising'); vegeta(); }
+      }
+      requestAnimationFrame(up);
+    }
+
+    function vegeta() {
+      document.getElementById('dbz-scouter').textContent = 'READING COMPLETE';
+      var line = document.getElementById('dbz-line'), txt = document.getElementById('dbz-text');
+      line.hidden = false; txt.textContent = '';
+      var v = '"What?! 9,000?!\nThere\'s no way that can be right!"', i = 0;
+      (function t() {
+        if (!running) return;
+        if (i < v.length) { txt.textContent += v[i++]; later(t, 40); return; }
+        later(function () {
+          dbz.classList.add('kn-broken'); glitch();
+          document.getElementById('dbz-scouter-break').hidden = false;
+          later(function () { glitch(); later(function () { show(msg); document.getElementById('konami-close').focus(); }, 160); }, 2000);
         }, 500);
-      }
+      })();
     }
-    setTimeout(typeVegeta, 300);
-  }
 
-  document.getElementById('konami-close').addEventListener('click', function () {
-    document.getElementById('konami-overlay').style.display = 'none';
-    document.getElementById('konami-hack').style.display = 'flex';
-    document.getElementById('konami-dbz').style.display = 'none';
-    document.getElementById('konami-message').style.display = 'none';
-    document.getElementById('hack-lines').innerHTML = '';
-    document.getElementById('dbz-counter').textContent = '0';
-    document.getElementById('dbz-text').textContent = '';
-    document.getElementById('dbz-scouter').style.display = 'block';
-    document.getElementById('dbz-line').style.display = 'none';
-    document.getElementById('dbz-scouter-break').style.display = 'none';
-  });
+    function close() {
+      running = false;
+      timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); timers = [];
+      try { document.getElementById('dbz-audio').pause(); } catch (e) {}
+      ov.hidden = true; ov.setAttribute('aria-hidden', 'true');
+      document.documentElement.style.overflow = '';
+      dbz.className = 'kn-phase';
+      document.getElementById('hack-lines').innerHTML = '';
+      document.getElementById('dbz-counter').textContent = '0';
+      document.getElementById('dbz-text').textContent = '';
+      document.getElementById('dbz-scouter').textContent = 'SCOUTER READING...';
+      document.getElementById('dbz-line').hidden = true;
+      document.getElementById('dbz-scouter-break').hidden = true;
+    }
+    document.getElementById('konami-close').addEventListener('click', close);
+    window.dfbKonami = start;
+  })();
 </script>
 
   <script>
