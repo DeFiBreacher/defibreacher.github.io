@@ -1843,16 +1843,17 @@
 <h2 class="visually-hidden">About DeFiBreacher, smart contract auditor</h2>
 <div class="about-section">
   <div class="mg" id="mg">
+    <div class="mg-tag" id="mg-tag" tabindex="0"><i aria-hidden="true">✦</i> interactive<span class="mg-tt">the teal words open up, try one</span></div>
     <svg class="mg-flow" id="mg-flow" aria-hidden="true"></svg>
     <div class="mg-row">
-      <p class="mg-body"><span class="mg-dc">I</span>'m an <span class="interactive mg-k" data-key="engineer" tabindex="0">Engineer</span> 👨🏻‍🎓, <span class="interactive mg-k" data-key="researcher" tabindex="0">Security Researcher</span> 🔍, <br class="mg-br"><span class="interactive mg-k" data-key="techsavvy" tabindex="0">Tech-savvy</span> 📱 to the core, a <span class="interactive mg-k" data-key="fitness" tabindex="0">Fitness Fanatic</span> 🏋️‍♂️, <br class="mg-br">and a <span class="interactive mg-k" data-key="gamer" tabindex="0">Gamer</span> 🎮.<span class="mg-a" id="mg-a"></span></p>
+      <p class="mg-body"><span class="mg-dc">I</span>'m an <span class="interactive mg-k" data-key="engineer" tabindex="0">Engineer</span> 👨🏻‍🎓, <span class="interactive mg-k" data-key="researcher" tabindex="0">Security Researcher</span> 🔍, <br class="mg-br"><span class="interactive mg-k" data-key="techsavvy" tabindex="0">Tech-savvy</span> 📱 to the core, a <span class="interactive mg-k" data-key="fitness" tabindex="0">Fitness Fanatic</span> 🏋️‍♂️, <br class="mg-br">and a <span class="interactive mg-k" data-key="gamer" tabindex="0">Gamer</span> 🎮<span class="mg-a" id="mg-a"></span></p>
       <div class="mg-vr"></div>
       <p class="mg-pq"><span class="mg-q">“</span>I audit <span class="ab-hl mg-hl"><span class="ab-hl-t">Smart Contracts</span></span> for a living.” <span class="mg-em">📜</span><span class="mg-by">— DEFIBREACHER</span></p>
     </div>
     <div class="mg-row mg-row2">
       <p class="mg-pq"><span class="mg-q">“</span>Need your protocol audited?”</p>
       <div class="mg-vr"></div>
-      <p class="mg-body" id="mg-b"><span class="mg-dc">C</span>heck out <span class="interactive mg-k" data-key="work" tabindex="0">My Work</span> 🚀. <span class="interactive mg-k" data-key="business" tabindex="0">Hire Me</span> 💼. You know where to <span class="interactive mg-k" data-key="findme" tabindex="0">Find Me</span> 📍.</p>
+      <p class="mg-body" id="mg-b"><span class="mg-dc">C</span>heck out <span class="interactive mg-k" data-key="work" tabindex="0">My Work</span> 🚀 <span class="interactive mg-k" data-key="business" tabindex="0">Hire Me</span> 💼<br>You know where to <span class="interactive mg-k" data-key="findme" tabindex="0">Find Me</span> 📍</p>
     </div>
   </div>
 
@@ -2610,6 +2611,16 @@
  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .about-section .mg-row{position:relative;z-index:1}
 .about-section .mg{container-type:inline-size}
+/* corner tag: tells visitors the teal words are clickable */
+.about-section .mg-tag{position:absolute;top:-1px;right:18px;z-index:5;font:700 .6rem "JetBrains Mono",monospace;letter-spacing:.18em;text-transform:uppercase;color:#04100d;background:linear-gradient(90deg,#4ec9b0,#59f8d8);padding:4px 9px;border-radius:0 0 8px 8px;box-shadow:0 6px 16px -6px #59f8d8;cursor:help;outline:none;transition:opacity .5s}
+.about-section .mg-tag i{font-style:normal;display:inline-block;animation:mgTagSpin 2.4s linear infinite}
+@keyframes mgTagSpin{to{transform:rotate(360deg)}}
+.about-section .mg-tt{position:absolute;right:0;top:calc(100% + 8px);white-space:nowrap;font:600 .7rem "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:none;color:#c9d1d9;background:#0d151c;border:1px solid rgba(89,248,216,.4);padding:6px 10px;border-radius:8px;opacity:0;transform:translateY(-4px);transition:opacity .25s,transform .25s;pointer-events:none}
+.about-section .mg-tag:hover .mg-tt,.about-section .mg-tag:focus .mg-tt{opacity:1;transform:none}
+.about-section .mg-tag.gone{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){.about-section .mg-tag i{animation:none}}
+
+
 /* wavy underline under "Smart Contracts" (same as the old about text), drawn in after the quote appears */
 .about-section .mg .ab-hl.mg-hl{font-family:"Gelasio",serif;font-style:italic;font-weight:700;font-size:1em;letter-spacing:.005em;padding:0 .06em;margin:0 .04em;white-space:nowrap}
 .about-section .mg .ab-hl.mg-hl::after{bottom:-.18em;animation:none;clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.2,.7,.2,1) 1.5s}
@@ -2623,7 +2634,7 @@
 .about-section .mg .mg-row:not(.mg-row2) .mg-pq{font-size:1.5rem}
 .about-section .mg .mg-row:not(.mg-row2) .mg-body{white-space:nowrap}
 .about-section .mg .mg-dc{font-size:3.6em}
-@media(max-width:720px){.about-section .mg-br{display:none}.about-section .mg .mg-row:not(.mg-row2) .mg-body{white-space:normal}.about-section .mg .mg-body{font-size:1.12rem}.about-section .mg .mg-row,.about-section .mg .mg-row2{grid-template-columns:1fr}}
+@media(max-width:720px){.about-section .mg-br{display:none}.about-section .mg .mg-row:not(.mg-row2) .mg-body{white-space:normal;width:auto;padding-right:0}.about-section .mg .mg-row:not(.mg-row2) .mg-pq{font-size:1.45rem}.about-section .mg-tag{right:12px}.about-section .mg .mg-body{font-size:1.12rem}.about-section .mg .mg-row,.about-section .mg .mg-row2{grid-template-columns:1fr}}
 
 
 .about-section .mg-flow{z-index:2}
@@ -2631,7 +2642,7 @@
 .about-section .mg-row2{grid-template-columns:5fr 1px 7fr;margin-top:1.6rem}
 .about-section .mg-vr{align-self:stretch;background:var(--mg-line);transform-origin:top;transition:transform .9s cubic-bezier(.2,.8,.2,1) .5s}
 .about-section .mg-body{margin:0;font:400 1.24rem/1.8 "Newsreader",Georgia,serif;color:#c9d1d9;text-wrap:pretty}
-.about-section .mg-dc{float:left;font:italic 600 4.5rem/.8 "Newsreader",serif;color:var(--mg-gl);margin:.32rem .55rem 0 0;transition:opacity 1.1s,filter 1.1s,transform 1.1s}
+.about-section .mg-dc{pointer-events:none;float:left;font:italic 600 4.5rem/.8 "Newsreader",serif;color:var(--mg-gl);margin:.32rem .55rem 0 0;transition:opacity 1.1s,filter 1.1s,transform 1.1s}
 .about-section .mg-pq{margin:0;padding:.9rem 0;border-top:1px solid rgba(89,248,216,.45);border-bottom:1px solid rgba(89,248,216,.45);font:italic 600 1.7rem/1.25 "Newsreader",serif;color:#e6edf3;text-indent:-.42em;text-wrap:balance;transition:opacity .8s,transform .8s}
 .about-section .mg-q{color:var(--mg-gl)}
 .about-section .mg-em{font-size:.6em;vertical-align:.15em;font-style:normal}
@@ -2667,6 +2678,20 @@
 }
 @media(prefers-reduced-motion:reduce){.about-section .mg *{transition:none!important;animation:none!important}}
 </style>
+<script>
+(function () {
+  var t = document.getElementById('mg-tag');
+  if (!t) return;
+  try { if (localStorage.getItem('dfb-hint-seen') === '1') { t.style.display = 'none'; return; } } catch (e) {}
+  document.querySelectorAll('.about-section .interactive').forEach(function (el) {
+    el.addEventListener('click', function () {
+      t.classList.add('gone');
+      setTimeout(function () { t.style.display = 'none'; }, 500);
+      try { localStorage.setItem('dfb-hint-seen', '1'); } catch (e) {}
+    });
+  });
+})();
+</script>
 <script>
 (function () {
   var mg = document.getElementById('mg');
