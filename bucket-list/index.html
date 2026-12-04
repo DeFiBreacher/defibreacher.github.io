@@ -48,14 +48,14 @@
 <meta property="og:url" content="https://defibreacher.github.io/bucket-list/" />
 <meta property="og:site_name" content="DeFiBreacher" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-04T05:42:21+05:30" />
-<meta property="article:modified_time" content="2026-12-04T05:42:21+05:30" />
+<meta property="article:published_time" content="2026-12-04T06:15:39+05:30" />
+<meta property="article:modified_time" content="2026-12-04T06:15:39+05:30" />
 <meta property="og:image" content="https://defibreacher.github.io/assets/img/og-card.png" /><meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/og-card.png" />
 <meta name="twitter:title" content="Bucket List" />
 <meta name="twitter:site" content="@DeFiBreacher" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-04T05:42:21+05:30","datePublished":"2026-12-04T05:42:21+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi.","headline":"Bucket List","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/bucket-list/"},"url":"https://defibreacher.github.io/bucket-list/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-04T06:15:39+05:30","datePublished":"2026-12-04T06:15:39+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi.","headline":"Bucket List","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/bucket-list/"},"url":"https://defibreacher.github.io/bucket-list/"}</script>
 <!-- End Jekyll SEO tag -->
 
 
@@ -530,8 +530,7 @@
 <script>
   /* Sidebar name glitch (upgraded, same feel as before):
      red/blue copies jump around a word and a letter swaps for a moment, as before.
-     Added: a word can tear in half sideways, some swaps become cursed letters with marks,
-     a scanline runs through during a glitch, and hovering decodes the whole name. */
+     Added: some swaps become cursed letters with marks, and hovering decodes the whole name. */
   (function () {
     var root = document.getElementById('dfb-gx');
     if (!root) return;
@@ -577,13 +576,6 @@
       g.b.style.opacity = (0.4 + Math.random() * 0.4).toFixed(2);
     }
 
-    function tear(g) {
-      g.wd.style.setProperty('--cut', (35 + Math.random() * 35).toFixed(0) + '%');
-      g.wd.style.setProperty('--sh', ((Math.random() < 0.5 ? -1 : 1) * (3 + Math.random() * 6)).toFixed(1) + 'px');
-      g.wd.classList.add('tear');
-      setTimeout(function () { g.wd.classList.remove('tear'); }, 60 + Math.random() * 70);
-    }
-
     /* same swap rate as before; some swaps show a cursed letter instead of a random one */
     function swap(g) {
       var chars = g.text.split(''), n = Math.random() < 0.15 ? 2 : 1, idx = [];
@@ -614,16 +606,13 @@
       var n = Math.random() < 0.5 ? 1 : (Math.random() < 0.7 ? 2 : 3);
       var targets = groups.slice().sort(function () { return Math.random() - 0.5; }).slice(0, n);
       var frames = 3 + Math.floor(Math.random() * 6), f = 0;
-      root.style.setProperty('--sy', (15 + Math.random() * 70).toFixed(0) + '%');
       root.classList.add('hot');
       var t = setInterval(function () {
         f++;
         targets.forEach(function (g) {
           if (Math.random() < 0.8) split(g); else reset(g);
           if (Math.random() < 0.35) swap(g);
-          if (Math.random() < 0.15) tear(g);
         });
-        root.style.setProperty('--sy', (Math.random() * 100).toFixed(0) + '%');
         if (f >= frames) {
           clearInterval(t);
           groups.forEach(reset);
@@ -653,7 +642,6 @@
           g.base.innerHTML = out;
           if (step % 2) split(g); else reset(g);
         });
-        root.style.setProperty('--sy', (Math.random() * 100).toFixed(0) + '%');
         if (step >= total) {
           clearInterval(iv);
           groups.forEach(function (g) { g.base.textContent = g.text; reset(g); });
@@ -733,12 +721,8 @@
     #sidebar .gx .bl { color: #2d6bff; -webkit-text-fill-color: #2d6bff; }
     #sidebar .gx .bs, #sidebar .gx .half { position: relative; display: inline-block; -webkit-text-fill-color: currentColor; }
     #sidebar .gx .half { position: absolute; top: 0; left: 0; pointer-events: none; opacity: 0; }
-    #sidebar .gx .wd.tear .bs { clip-path: polygon(0 0, 100% 0, 100% var(--cut, 55%), 0 var(--cut, 55%)); }
-    #sidebar .gx .wd.tear .half { opacity: 1; clip-path: polygon(0 var(--cut, 55%), 100% var(--cut, 55%), 100% 100%, 0 100%); transform: translateX(var(--sh, 4px)); }
     #sidebar .gx .sw { display: inline-block; color: #ff2a6d; -webkit-text-fill-color: #ff2a6d; }
     #sidebar .gx .sw.cz { text-shadow: 0 0 8px rgba(255, 42, 109, .75); }
-    #sidebar .gx::after { content: ''; position: absolute; left: -8px; right: -8px; top: var(--sy, 50%); height: 2px; opacity: 0; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(89, 248, 216, .9), rgba(255, 42, 109, .6), transparent); }
-    #sidebar .gx.hot::after { opacity: 1; }
 
     /* ── job title roll ── */
     #sidebar .sb-roll { position: relative; display: inline-flex; align-items: center; justify-content: center; padding-bottom: 4px; white-space: nowrap; }
