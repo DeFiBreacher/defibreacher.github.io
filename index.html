@@ -2431,6 +2431,85 @@
 .stx-mdetail-in{animation:stxFade .3s ease both}
 .stx-bottombar span:first-child::after{content:""}
 }
+/* ================= Audit Exchange polish: glass frame like the About card, colours follow the theme ================= */
+
+/* theme bridge: the widget's colours follow the active theme (--dfb-* set by the switcher) */
+.stats-ticker-section{
+  --stx-line:color-mix(in srgb,var(--dfb-accent) 20%,transparent);
+  --stx-line-soft:color-mix(in srgb,var(--dfb-accent) 11%,transparent);
+  --stx-cyan:var(--dfb-accent);
+  --stx-cyan-dim:color-mix(in srgb,var(--dfb-accent) 78%,#fff);
+  --stx-cyan-faint:color-mix(in srgb,var(--dfb-accent) 55%,#fff);
+  --stx-text:var(--dfb-bright);
+  --stx-text-2:var(--dfb-fg);
+  --stx-violet:var(--dfb-extra);
+  --stx-up:var(--dfb-accent-2);
+  --stx-down:var(--dfb-tag-b);
+  --stx-flat:var(--dfb-tag-a);
+}
+.stats-ticker-section .stx-tick-delta.stx-up{background:color-mix(in srgb,var(--stx-up) 20%,transparent)}
+.stats-ticker-section .stx-tick-delta.stx-down{background:color-mix(in srgb,var(--stx-down) 20%,transparent)}
+.stats-ticker-section .stx-tick-delta.stx-flat{background:color-mix(in srgb,var(--stx-flat) 20%,transparent)}
+.stats-ticker-section .stx-badge.up{background:color-mix(in srgb,var(--stx-up) 14%,transparent)}
+.stats-ticker-section .stx-badge.down{background:color-mix(in srgb,var(--stx-down) 14%,transparent)}
+.stats-ticker-section .stx-badge.flat{background:color-mix(in srgb,var(--stx-flat) 14%,transparent)}
+.stats-ticker-section .stx-live{border-color:color-mix(in srgb,var(--stx-up) 32%,transparent);background:color-mix(in srgb,var(--stx-up) 9%,transparent)}
+.stats-ticker-section .stx-topbar,.stats-ticker-section .stx-bottombar{background:color-mix(in srgb,var(--dfb-accent) 4.5%,transparent)}
+
+/* dark frame with a teal rim, like the About card (flat dark fill, no gradient) */
+.stats-ticker-section .stx-outer{position:relative;border-radius:16px;border:1px solid rgba(255,255,255,.08);
+  background:color-mix(in srgb,var(--dfb-bg) 62%,transparent);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--dfb-accent) 6%,transparent),0 30px 60px -30px rgba(0,0,0,.8),0 0 60px -30px color-mix(in srgb,var(--dfb-accent) 28%,transparent)}
+.stats-ticker-section .stx-outer::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(140deg,color-mix(in srgb,var(--dfb-accent) 50%,transparent),rgba(255,255,255,.06) 30%,transparent 55%,color-mix(in srgb,var(--dfb-accent) 28%,transparent));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* top bar */
+.stats-ticker-section .stx-exchange::before{content:"";display:inline-block;width:6px;height:6px;margin-right:10px;vertical-align:1px;background:var(--stx-cyan);box-shadow:0 0 8px var(--stx-cyan)}
+.stats-ticker-section .stx-live{padding:3px 11px 3px 9px;border:1px solid rgba(79,209,165,.3);border-radius:999px;background:rgba(79,209,165,.08)}
+.stats-ticker-section .stx-live-dot{position:relative}
+.stats-ticker-section .stx-live-dot::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid var(--stx-up);animation:polPing 1.8s ease-out infinite}
+@keyframes polPing{from{transform:scale(1);opacity:.8}to{transform:scale(3);opacity:0}}
+/* ticker strip: soft edges, accent dot per stat, pause on hover */
+.stats-ticker-section .stx-scroll-wrap{-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
+.stats-ticker-section .stx-tick-item+.stx-tick-item{border-left:0}
+.stats-ticker-section .stx-tick-sym::before{content:"";display:inline-block;width:6px;height:6px;margin-right:9px;border-radius:50%;vertical-align:1px;background:var(--dot,var(--stx-cyan));box-shadow:0 0 8px var(--dot,var(--stx-cyan))}
+.stats-ticker-section .stx-tick-item:nth-child(4n+1){--dot:#ef9f27}.stats-ticker-section .stx-tick-item:nth-child(4n+2){--dot:#ff6b6a}.stats-ticker-section .stx-tick-item:nth-child(4n+3){--dot:#56b6c2}.stats-ticker-section .stx-tick-item:nth-child(4n){--dot:#FFDBFF}
+.stats-ticker-section .stx-tick-item::after{content:"/";margin-left:26px;color:var(--stx-line);font-weight:300}
+/* cards */
+.stats-ticker-section .stx-card{animation:polUp .7s cubic-bezier(.2,.7,.2,1) both}
+.stats-ticker-section .stx-card:nth-child(2){animation-delay:.08s}.stats-ticker-section .stx-card:nth-child(3){animation-delay:.16s}.stats-ticker-section .stx-card:nth-child(4){animation-delay:.24s}
+@keyframes polUp{from{opacity:0;transform:translateY(10px)}}
+.stats-ticker-section .stx-card-sym::before{content:"";display:inline-block;width:6px;height:6px;margin-right:9px;border-radius:50%;vertical-align:1px;background:var(--stx-accent);box-shadow:0 0 8px var(--stx-accent)}
+.stats-ticker-section .stx-card-price{text-shadow:0 0 30px color-mix(in srgb,var(--stx-accent) 42%,transparent);transition:opacity .3s,text-shadow .3s}
+.stats-ticker-section .stx-card:not(.stx-selected) .stx-card-price{opacity:.82}
+.stats-ticker-section .stx-card:hover .stx-card-price{opacity:1}
+/* selected card: no background, no outline, no text colour change; the accent line along its bottom edge and a soft glow on the number mark it */
+.stats-ticker-section .stx-card.stx-selected,.stats-ticker-section .stx-card.stx-selected:hover{background:none}
+.stats-ticker-section .stx-card.stx-selected .stx-card-price{text-shadow:0 0 34px color-mix(in srgb,var(--stx-accent) 55%,transparent)}
+.stats-ticker-section .stx-mdetail{background:none}
+.stats-ticker-section .stx-card:hover:not(.stx-selected)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--stx-accent),transparent);opacity:.55}
+.stats-ticker-section .stx-card:focus-visible,.stats-ticker-section .stx-card.stx-selected:focus-visible{box-shadow:inset 0 0 0 2px var(--stx-accent)}
+.stats-ticker-section .stx-card-label{color:color-mix(in srgb,var(--stx-violet) 85%,#fff)}
+.stats-ticker-section .stx-detail-v{letter-spacing:.01em}
+.stats-ticker-section .stx-bar{height:5px}
+/* bottom bar */
+.stats-ticker-section .stx-bottombar span:first-child::before{content:"\2197";margin-right:8px;color:var(--stx-cyan)}
+.stats-ticker-section #stxClock{font-variant-numeric:tabular-nums;color:var(--stx-cyan-dim)}
+@media(prefers-reduced-motion:reduce){.stats-ticker-section .stx-card{animation:none}.stats-ticker-section .stx-live-dot::after{animation:none;display:none}}
+
+
+
+/* ── stat widget upgrade: About-card background, ticker keeps moving on hover, polish ── */
+.stats-ticker-section .stx-outer{
+  background:radial-gradient(120% 150% at 0% 0%,color-mix(in srgb,var(--dfb-fg) 9%,color-mix(in srgb,var(--dfb-bg) 55%,#000)) 0%,color-mix(in srgb,var(--dfb-bg) 55%,#000) 45%,color-mix(in srgb,var(--dfb-bg) 40%,#000) 100%);
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+  box-shadow:0 30px 60px -30px rgba(0,0,0,.8)}
+.stats-ticker-section .stx-topbar,.stats-ticker-section .stx-bottombar{background:color-mix(in srgb,var(--dfb-accent) 3.5%,transparent)}
+.stats-ticker-section .stx-scroll-wrap{background:rgba(0,0,0,.28)}
+.stats-ticker-section .stx-card{border-right-color:rgba(255,255,255,.07)}
+.stats-ticker-section .stx-card:hover:not(.stx-selected){background:rgba(255,255,255,.03)}
+.stats-ticker-section .stx-card.stx-selected::after{height:2px;background:linear-gradient(90deg,transparent,var(--stx-accent) 25%,var(--stx-accent) 75%,transparent)}
 </style>
 
 <style>
