@@ -4,7 +4,7 @@
   <id>https://defibreacher.github.io/</id>
   <title>DeFiBreacher</title>
   <subtitle>Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi.</subtitle>
-  <updated>2026-12-04T06:15:39+05:30</updated>
+  <updated>2026-12-07T11:50:42+05:30</updated>
   <author>
     <name>DeFiBreacher</name>
     <uri>https://defibreacher.github.io/</uri>
@@ -17,6 +17,30 @@
   <icon>/assets/img/favicons/favicon.ico</icon>
   <logo>/assets/img/favicons/favicon-96x96.png</logo>
 
+
+  
+  <entry>
+    <title>The Tech Gymbro Roadmap</title>
+    <link href="https://defibreacher.github.io/posts/the-tech-gymbro-roadmap/" rel="alternate" type="text/html" title="The Tech Gymbro Roadmap" />
+    <published>2026-12-06T17:30:00+05:30</published>
+  
+    <updated>2026-12-06T17:30:00+05:30</updated>
+  
+    <id>https://defibreacher.github.io/posts/the-tech-gymbro-roadmap/</id>
+    <content type="text/html" src="https://defibreacher.github.io/posts/the-tech-gymbro-roadmap/" />
+    <author>
+      <name>DeFiBreacher</name>
+    </author>
+
+  
+    
+    <category term="Lifestyle" />
+    
+  
+
+  <summary>You can write great code, audit smart contracts, and take down systems at 2AM, but when was the last time you debugged your own body?  Most tech people treat their health like a legacy codebase: ignore it until it breaks. By then the damage is already done. And no, coffee can’t fix that.  This is the full roadmap, in three parts:     Debug Your Body: fix the daily habits that wreck you (sitting...</summary>
+
+  </entry>
 
   
   <entry>
@@ -44,30 +68,6 @@
 
   
   <entry>
-    <title>Fork Your Diet</title>
-    <link href="https://defibreacher.github.io/posts/fork-your-diet/" rel="alternate" type="text/html" title="Fork Your Diet" />
-    <published>2026-08-29T17:30:00+05:30</published>
-  
-    <updated>2026-08-29T17:30:00+05:30</updated>
-  
-    <id>https://defibreacher.github.io/posts/fork-your-diet/</id>
-    <content type="text/html" src="https://defibreacher.github.io/posts/fork-your-diet/" />
-    <author>
-      <name>DeFiBreacher</name>
-    </author>
-
-  
-    
-    <category term="Lifestyle" />
-    
-  
-
-  <summary>Most people spend years training hard and going nowhere because their diet is a mess. They track every workout religiously but eat randomly and then wonder why the scale isn’t moving or why they’re not recovering. Nutrition isn’t complicated. It just requires you to actually pay attention.  This is everything you need to know. No fluff.    What’s Actually in Your Plate  Before macros and micros...</summary>
-
-  </entry>
-
-  
-  <entry>
     <title>A Morning Coffee, a Discord DM, and a Compromised PC</title>
     <link href="https://defibreacher.github.io/posts/morning-coffee-discord-compromised-pc/" rel="alternate" type="text/html" title="A Morning Coffee, a Discord DM, and a Compromised PC" />
     <published>2026-07-23T06:30:00+05:30</published>
@@ -87,54 +87,6 @@
   
 
   <summary>Just like any normal morning, I was sipping coffee, checking emails, and scrolling through my X feed when a Discord notification popped up.  A DM from my friend.  He was sending me screenshots of posts claiming that clicking some random link would send free USDT directly to your account.  That immediately raised some red flags. Why?  First, he doesn’t even use crypto.  Second, the exact same me...</summary>
-
-  </entry>
-
-  
-  <entry>
-    <title>Let's Crack Gym</title>
-    <link href="https://defibreacher.github.io/posts/lets-crack-gym/" rel="alternate" type="text/html" title="Let&amp;apos;s Crack Gym" />
-    <published>2026-06-18T17:30:00+05:30</published>
-  
-    <updated>2026-06-18T17:30:00+05:30</updated>
-  
-    <id>https://defibreacher.github.io/posts/lets-crack-gym/</id>
-    <content type="text/html" src="https://defibreacher.github.io/posts/lets-crack-gym/" />
-    <author>
-      <name>DeFiBreacher</name>
-    </author>
-
-  
-    
-    <category term="Lifestyle" />
-    
-  
-
-  <summary>Five days a week, no excuses, no skipped sessions. This is my current split.       Before we get into it: the weight you use is completely on you. Don’t feel bad if you lift less than the guy next to you or your friend. Everyone starts somewhere. Everyone has different genetics, different history, different goals. The only person you’re competing with is who you were yesterday. Pick a weight th...</summary>
-
-  </entry>
-
-  
-  <entry>
-    <title>Debug Your Body: A Fitness Guide for Tech People</title>
-    <link href="https://defibreacher.github.io/posts/how-to-stay-fit-as-a-SR/" rel="alternate" type="text/html" title="Debug Your Body: A Fitness Guide for Tech People" />
-    <published>2026-05-17T18:20:00+05:30</published>
-  
-    <updated>2026-05-17T04:10:55+05:30</updated>
-  
-    <id>https://defibreacher.github.io/posts/how-to-stay-fit-as-a-SR/</id>
-    <content type="text/html" src="https://defibreacher.github.io/posts/how-to-stay-fit-as-a-SR/" />
-    <author>
-      <name>DeFiBreacher</name>
-    </author>
-
-  
-    
-    <category term="Lifestyle" />
-    
-  
-
-  <summary>You can write great codebase, audit smart contracts, and takedown systems at 2AM but when was the last time you debugged your own body?  Most tech people treat their health like a legacy codebase: ignore it until it breaks. By then, the damage is already done. And no, coffee cant fix that damage.  This is your guide to fixing that.    1. The Sitting Problem  The average tech person sits for 10–...</summary>
 
   </entry>
 
