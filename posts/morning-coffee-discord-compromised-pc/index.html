@@ -2310,22 +2310,24 @@
 </style>
 
 <style>
-  /* ── Post typography (accent follows the theme via --dfb-accent) ── */
+  /* ── Post typography: clean editorial look (accent follows the theme via --dfb-accent) ── */
   article {
     --pb-ac: var(--dfb-accent, #4ec9b0);
-    --pb-line: color-mix(in srgb, var(--pb-ac) 22%, transparent);
+    --pb-line: color-mix(in srgb, var(--pb-ac) 24%, transparent);
+    --pb-soft: color-mix(in srgb, currentColor 12%, transparent);
     --pb-body: 'Literata', Georgia, serif;
     --pb-head: 'Space Grotesk', system-ui, sans-serif;
     --pb-mono: 'JetBrains Mono', monospace;
+    --pb-ink: var(--dfb-heading, var(--heading-color, inherit));
   }
 
   /* Title + meta line */
   article .ph h1 {
     font-family: var(--pb-head) !important;
     font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.12;
-    font-size: clamp(2rem, 5vw, 2.9rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    font-size: clamp(2.1rem, 5.2vw, 3rem);
   }
   article .ph-meta {
     display: flex;
@@ -2358,99 +2360,169 @@
   /* Body */
   article .content {
     font-family: var(--pb-body) !important;
-    font-size: 1.08rem;
-    line-height: 1.82;
+    font-size: 1.12rem;
+    line-height: 1.8;
     font-optical-sizing: auto;
+    color: color-mix(in srgb, var(--dfb-bright, currentColor) 92%, transparent);
     hyphens: auto;
     text-wrap: pretty;
-    counter-reset: pbs;
+    counter-reset: pt;
   }
-  article .content > p:first-of-type {
-    font-size: 1.24rem;
-    line-height: 1.68;
-    color: var(--heading-color, inherit);
-  }
-  article .content strong { font-weight: 600; }
+  article .content > p { margin-bottom: 1.45rem; }
+  article .content strong { font-weight: 700; color: var(--pb-ink); }
 
-  /* Headings: mono section number + short accent line */
+  /* Opening paragraph: slightly larger */
+  article .content > p:first-of-type { font-size: 1.28rem; line-height: 1.65; color: var(--pb-ink); }
+
+  /* Headings */
+  article .content h1,
   article .content h2,
   article .content h3,
   article .content h4 {
     font-family: var(--pb-head) !important;
-    letter-spacing: -0.015em;
-    line-height: 1.25;
+    color: var(--pb-ink) !important;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
-  article .content h2 {
-    counter-increment: pbs;
-    font-weight: 600;
-    font-size: 1.65rem;
-    margin-top: 2.6rem;
+  /* "# Part" headings: small mono label + big title */
+  article .content h1 {
+    counter-increment: pt;
+    margin: 4rem 0 1.2rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--pb-soft);
+    font-size: clamp(1.9rem, 4.6vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
-  article .content h2::before {
-    content: counter(pbs, decimal-leading-zero);
+  article .content h1::before {
+    content: "PART " counter(pt, decimal-leading-zero);
     display: block;
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.7rem;
     font-family: var(--pb-mono);
-    font-size: 0.7rem;
-    font-weight: 500;
-    letter-spacing: 0.2em;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.26em;
     color: var(--pb-ac);
   }
-  article .content h2::after {
+  /* "## Section": short accent bar above */
+  article .content h2 {
+    margin: 2.7rem 0 0.8rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+  }
+  article .content h2::before {
     content: "";
     display: block;
-    width: 0; height: 2px;
-    margin-top: 0.7rem;
-    background: linear-gradient(90deg, var(--pb-ac), transparent);
-    transition: width 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s;
+    width: 30px; height: 3px;
+    margin-bottom: 0.8rem;
+    border-radius: 2px;
+    background: var(--pb-ac);
   }
-  article .content h2.pb-in::after,
-  article .content.pb-static h2::after { width: 64px; }
-  article .content h3 { font-weight: 600; font-size: 1.2rem; margin-top: 2rem; }
+  article .content h3 { margin: 2rem 0 0.6rem; font-size: 1.2rem; font-weight: 700; }
 
-  /* Section dividers */
+  /* Links */
+  article .content a:not(.anchor):not(.img-link):not(.popup) {
+    color: var(--pb-ac);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    border-bottom: 0;
+    transition: text-decoration-thickness 0.2s, color 0.2s;
+  }
+  article .content a:not(.anchor):not(.img-link):not(.popup):hover { text-decoration-thickness: 2px; }
+
+  /* Lists */
+  article .content ul,
+  article .content ol { padding-left: 1.5rem; margin-bottom: 1.5rem; }
+  article .content li { margin: 0.45rem 0; padding-left: 0.2rem; }
+  article .content li::marker { color: var(--pb-ac); font-weight: 700; }
+
+  /* Divider: three dots */
   article .content hr {
     border: 0;
-    height: 1px;
-    opacity: 0.6;
-    margin: 2.4rem 0;
-    background: linear-gradient(90deg, transparent, var(--pb-ac), transparent);
+    height: auto;
+    margin: 3rem 0;
+    text-align: center;
+    background: none;
+    opacity: 1;
+  }
+  article .content hr::after {
+    content: "\2022  \2022  \2022";
+    letter-spacing: 0.5em;
+    color: var(--pb-ac);
+    padding-left: 0.5em;
   }
   article .content hr + h2 { margin-top: 2rem; }
 
-  /* Links: underline fills in on hover */
-  article .content a:not(.anchor):not(.img-link):not(.popup) {
-    border-bottom: 0;
-    text-decoration: none;
-    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
-    transition: background-size 0.3s, color 0.2s;
+  /* Plain quotes: simple italic with an accent line */
+  article .content blockquote:not([class*="prompt-"]) {
+    margin: 1.8rem 0;
+    padding: 0.1rem 0 0.1rem 1.3rem;
+    border-left: 3px solid var(--pb-ac);
+    font-style: italic;
+    font-size: 1.1rem;
+    line-height: 1.65;
+    color: var(--pb-ink);
   }
-  article .content a:not(.anchor):not(.img-link):not(.popup):hover {
-    background-size: 100% 100%;
+  article .content blockquote > p { margin: 0 0 0.6rem; }
+  article .content blockquote > p:last-child { margin-bottom: 0; }
+
+  /* Labelled notes: a quote that starts with a **Bold label** becomes a soft box */
+  article .content blockquote:not([class*="prompt-"]):has(> p:first-child > strong:first-child) {
+    padding: 1rem 1.2rem 1.05rem;
+    border: 0;
+    border-left: 3px solid var(--pb-ac);
+    border-radius: 0 10px 10px 0;
+    background: color-mix(in srgb, var(--pb-ac) 6%, transparent);
+    font-style: normal;
+    font-size: 0.97rem;
+    line-height: 1.7;
+    color: inherit;
+  }
+  article .content blockquote:not([class*="prompt-"]):has(> p:first-child > strong:first-child) > p:first-child > strong:first-child {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-family: var(--pb-mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--pb-ac);
   }
 
-  /* Pull-quote (plain blockquotes only; Chirpy prompts are left alone) */
-  article .content blockquote:not([class*="prompt-"]) {
-    position: relative;
-    border-left: 0;
-    padding: 0.4rem 0 0.4rem 2.2rem;
-    font-style: italic;
-    font-size: 1.28rem;
-    line-height: 1.55;
-    color: var(--heading-color, inherit);
+  /* Tables: lines only, mono headers, soft row highlight */
+  article .content table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    margin: 1.8rem 0;
+    font-size: 0.93rem;
+    line-height: 1.5;
   }
-  article .content blockquote:not([class*="prompt-"])::before {
-    content: "\201C";
-    position: absolute;
-    left: 0; top: -0.35rem;
-    font-family: var(--pb-head);
-    font-style: normal;
+  article .content th {
+    padding: 10px 16px 10px 0;
+    border: 0;
+    border-bottom: 2px solid var(--pb-ac);
+    font-family: var(--pb-mono);
+    font-size: 0.66rem;
     font-weight: 700;
-    font-size: 4rem;
-    line-height: 1;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
     color: var(--pb-ac);
-    opacity: 0.55;
+    white-space: nowrap;
+    text-align: left;
   }
+  article .content td {
+    padding: 10px 16px 10px 0;
+    border: 0;
+    border-bottom: 1px solid var(--pb-soft);
+    white-space: nowrap;
+  }
+  article .content td:first-child { font-weight: 600; color: var(--pb-ink); }
+  article .content tbody tr { transition: background 0.2s; }
+  article .content tbody tr:hover { background: color-mix(in srgb, var(--pb-ac) 6%, transparent); }
 
   /* Inline code pill */
   article .content :not(pre) > code {
@@ -2461,13 +2533,27 @@
     padding: 0.1em 0.42em;
   }
 
+  /* Image captions */
+  article .content img + em,
+  article .content figcaption,
+  article .ph figcaption {
+    display: block;
+    margin-top: 0.7rem;
+    text-align: center;
+    font-family: var(--pb-mono);
+    font-size: 0.74rem;
+    font-style: normal;
+    letter-spacing: 0.06em;
+    color: var(--pb-ac) !important;
+    opacity: 0.9;
+  }
+
   /* Gentle reveal on scroll (classes added by script, so no-JS stays visible) */
   article .content > .pb-rv { opacity: 0; transform: translateY(8px); transition: opacity 0.6s ease, transform 0.6s ease; }
   article .content > .pb-rv.pb-in { opacity: 1; transform: none; }
 
   @media (prefers-reduced-motion: reduce) {
     article .content > .pb-rv { opacity: 1; transform: none; transition: none; }
-    article .content h2::after { width: 64px; transition: none; }
   }
 </style>
 
@@ -2496,6 +2582,13 @@
       });
     });
     block.parentElement.appendChild(btn);
+  });
+
+  // Note labels: drop the ":" after a **bold label** (the label is styled as a small heading)
+  document.querySelectorAll('article .content blockquote > p:first-child > strong:first-child').forEach(function (s) {
+    var n = s.nextSibling;
+    if (n && n.nodeType === 3 && /^\s*:/.test(n.textContent)) n.textContent = n.textContent.replace(/^\s*:\s*/, '');
+    s.textContent = s.textContent.replace(/:\s*$/, '');
   });
 
   // Gentle fade-up of post blocks as they scroll into view
