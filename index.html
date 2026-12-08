@@ -2474,7 +2474,7 @@
 .stats-ticker-section .stx-scroll-wrap{-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent)}
 .stats-ticker-section .stx-tick-item+.stx-tick-item{border-left:0}
 .stats-ticker-section .stx-tick-sym::before{content:"";display:inline-block;width:6px;height:6px;margin-right:9px;border-radius:50%;vertical-align:1px;background:var(--dot,var(--stx-cyan));box-shadow:0 0 8px var(--dot,var(--stx-cyan))}
-.stats-ticker-section .stx-tick-item:nth-child(4n+1){--dot:#ef9f27}.stats-ticker-section .stx-tick-item:nth-child(4n+2){--dot:#ff6b6a}.stats-ticker-section .stx-tick-item:nth-child(4n+3){--dot:#56b6c2}.stats-ticker-section .stx-tick-item:nth-child(4n){--dot:#FFDBFF}
+.stats-ticker-section .stx-tick-item:nth-child(4n+1){--dot:#FFDBFF}.stats-ticker-section .stx-tick-item:nth-child(4n+2){--dot:#ff6b6a}.stats-ticker-section .stx-tick-item:nth-child(4n+3){--dot:#56b6c2}.stats-ticker-section .stx-tick-item:nth-child(4n){--dot:#9ccfa8}
 .stats-ticker-section .stx-tick-item::after{content:"/";margin-left:26px;color:var(--stx-line);font-weight:300}
 /* cards */
 .stats-ticker-section .stx-card{animation:polUp .7s cubic-bezier(.2,.7,.2,1) both}
@@ -2496,6 +2496,9 @@
 /* bottom bar */
 .stats-ticker-section .stx-bottombar span:first-child::before{content:"\2197";margin-right:8px;color:var(--stx-cyan)}
 .stats-ticker-section #stxClock{font-variant-numeric:tabular-nums;color:var(--stx-cyan-dim)}
+.stats-ticker-section .stx-cards-grid{transition:height .55s cubic-bezier(.65,0,.25,1)}
+.stats-ticker-section .stx-mdetail:empty{display:none!important}
+@media(prefers-reduced-motion:reduce){.stats-ticker-section .stx-cards-grid{transition:none}}
 @media(prefers-reduced-motion:reduce){.stats-ticker-section .stx-card{animation:none}.stats-ticker-section .stx-live-dot::after{animation:none;display:none}}
 
 
@@ -2578,10 +2581,10 @@
 <script>
 (function(){
   var stats=[
-    {sym:"VULN",price:"30+",label:"Vulnerabilities found",accent:"#ef9f27",delta:"+2.2%",dir:"up",trend:[2,3,5,6,9,11,14,17,21,25,28,30],detail:[{k:"With PoC",v:"100%"},{k:"Re-verified",v:"Yes"}]},
+    {sym:"VULN",price:"30+",label:"Vulnerabilities found",accent:"#FFDBFF",delta:"+2.2%",dir:"up",trend:[2,3,5,6,9,11,14,17,21,25,28,30],detail:[{k:"With PoC",v:"100%"},{k:"Re-verified",v:"Yes"}]},
     {sym:"H+C",price:"12",label:"Highs & Criticals",accent:"#ff6b6a",delta:"+0.0%",dir:"flat",trend:[1,2,3,5,5,7,8,9,10,11,12,12],detail:[{k:"Status",v:"All resolved"},{k:"Patched",v:"Pre-deploy"}]},
     {sym:"LOC",price:"50K+",label:"Lines of code audited",accent:"#56b6c2",delta:"+18.4%",dir:"up",trend:[4,6,5,9,12,11,16,20,24,31,40,50],detail:[{k:"Scope",v:"50,000+ lines"},{k:"Languages",v:"Solidity, Rust"}]},
-    {sym:"TVL",price:"$50M+",label:"TVL secured",accent:"#FFDBFF",delta:"+growing",dir:"up",trend:[3,5,4,8,12,15,22,28,33,41,46,50],detail:[{k:"Status",v:"Zero exploits"},{k:"Protocols",v:"DeFi, Lending, DEX"}]}
+    {sym:"TVL",price:"$50M+",label:"TVL secured",accent:"#9ccfa8",delta:"+growing",dir:"up",trend:[3,5,4,8,12,15,22,28,33,41,46,50],detail:[{k:"Status",v:"Zero exploits"},{k:"Protocols",v:"DeFi, Lending, DEX"}]}
   ];
   var arrow={up:"&#9650;",down:"&#9660;",flat:"&#9644;"},cls={up:"stx-up",down:"stx-down",flat:"stx-flat"};
   var tick=stats.map(function(s){return '<span class="stx-tick-item"><span class="stx-tick-sym">'+s.sym+'</span><span class="stx-tick-val" data-sym="'+s.sym+'">'+s.price+'</span><span class="stx-tick-delta '+cls[s.dir]+'">'+arrow[s.dir]+' '+s.delta+'</span></span>'}).join("");
@@ -2615,10 +2618,14 @@
     return h+'</div>'}
   var cards=document.getElementById("stxCards"),els=[];
   var mdet=document.getElementById("stxMDetail");
-  function select(i){els.forEach(function(c,j){c.classList.toggle("stx-selected",j===i);c.setAttribute("aria-expanded",j===i)});
-    if(mdet&&els[i]){var c=els[i],m=c.querySelector(".stx-meter"),d=c.querySelector(".stx-card-detail");
+  var cur=-1,hClosed=0,hOpen=0;
+  function applyHeight(){if(!hOpen){cards.style.height="";return}cards.style.height=(cur<0?hClosed:hOpen)+"px"}
+  function select(i){if(i===cur)i=-1;cur=i;
+    els.forEach(function(c,j){c.classList.toggle("stx-selected",j===i);c.setAttribute("aria-expanded",j===i)});
+    if(mdet){if(els[i]){var c=els[i],m=c.querySelector(".stx-meter"),d=c.querySelector(".stx-card-detail");
       mdet.style.setProperty("--stx-accent",c.style.getPropertyValue("--stx-accent"));
-      mdet.innerHTML='<div class="stx-mdetail-in">'+(m?m.outerHTML:"")+(d?d.outerHTML:"")+'</div>'}}
+      mdet.innerHTML='<div class="stx-mdetail-in">'+(m?m.outerHTML:"")+(d?d.outerHTML:"")+'</div>'}else mdet.innerHTML=""}
+    applyHeight()}
   stats.forEach(function(s,i){
     var el=document.createElement("div");
     el.className="stx-card";el.tabIndex=0;el.setAttribute("role","button");
@@ -2627,22 +2634,25 @@
       +'<div class="stx-card-detail">'+s.detail.map(function(d){return '<div class="stx-detail-kv"><div class="stx-detail-k">'+d.k+'</div><div class="stx-detail-v">'+d.v+'</div></div>'}).join("")+'</div>';
     el.addEventListener("click",function(){select(i)});
     el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();select(i)}});
+    el.setAttribute("aria-expanded","false");
     cards.appendChild(el);els.push(el);
   });
-  select(0);
   function lockHeight(){
-    if(window.matchMedia&&matchMedia("(max-width:699px)").matches){cards.style.height="";return}
+    if(window.matchMedia&&matchMedia("(max-width:699px)").matches){hOpen=0;cards.style.height="";return}
     var cl=cards.cloneNode(true),max=0;
     cl.removeAttribute("id");cl.classList.add("stx-nomo");
     cl.style.cssText="position:absolute;visibility:hidden;left:-9999px;top:0;height:auto;min-height:0;width:"+cards.offsetWidth+"px";
     cards.parentNode.appendChild(cl);
     var kids=cl.querySelectorAll(".stx-card");
+    for(var k=0;k<kids.length;k++)kids[k].classList.remove("stx-selected");
+    hClosed=Math.ceil(cl.offsetHeight);
     for(var i=0;i<kids.length;i++){
       for(var j=0;j<kids.length;j++)kids[j].classList.toggle("stx-selected",i===j);
       max=Math.max(max,cl.offsetHeight);
     }
     cards.parentNode.removeChild(cl);
-    cards.style.height=Math.ceil(max)+"px";
+    hOpen=Math.ceil(max);
+    applyHeight();
   }
   cards.style.height="";lockHeight();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(lockHeight);
