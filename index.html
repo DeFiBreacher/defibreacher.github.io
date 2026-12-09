@@ -2088,7 +2088,7 @@
    fade smoothly to the new colours when the theme switcher changes them.
    Day / night: a fixed sun lights one side; the other side is dark with a soft twilight band at the
    terminator, and the stars and capitals glow a bit brighter on the night side like city lights.
-   Intro: the globe grows and fades in, the borders draw across it, then the capitals light up
+   (The intro animation is switched off: the globe appears fully drawn.)
    one by one (about 3.4s, skipped for reduced-motion). */
 (function() {
   var wrap = document.getElementById('dfb-globe-wrap');
@@ -2107,7 +2107,7 @@
   var dpr = Math.min(window.devicePixelRatio || 1, 1.5), qs = 1;   // qs = quality scale, lowered automatically if the GPU is slow
   var n = 0, ne = 0, nEdge = 0, started = false, vis = false, noGL = false, dirty = true;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var ang = -0.35, last = 0, introStart = 0, introT = 0, fEma = 16.7, slow = 0;
+  var ang = -0.35, last = 0, introStart = 0, introT = 1, fEma = 16.7, slow = 0, fast = 0;
   var lastScroll = 0;
   window.addEventListener('scroll', function() { lastScroll = performance.now(); }, { passive: true });
   var tilt = 18 * Math.PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
@@ -2311,16 +2311,20 @@
     if (reduce && !dirty) return;
     if (now - lastScroll < 140) { last = 0; return; }   // keep the page smooth: the globe holds still while scrolling
     var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
-    if (last) {
-      // if the screen runs below ~33fps for a while, step the resolution down (never back up)
-      fEma = fEma * 0.95 + (now - last) * 0.05;
+    var gap = last ? now - last : 0;
+    // Quality check. Only real, steady slowness counts: gaps over 100ms are the browser pausing the page
+    // (alt-tab, another window on top, tab switch), not a slow graphics card, so they are ignored.
+    // Before, those pauses were mistaken for a slow GPU and the globe dropped to a blurry resolution for good.
+    if (gap > 0 && gap < 100 && document.hasFocus()) {
+      fEma = fEma * 0.95 + gap * 0.05;
       slow = fEma > 21 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 40 && qs > 0.51) { qs = Math.max(0.5, qs - 0.15); slow = 0; fEma = 16.7; applySize(); }
+      fast = fEma < 18 ? fast + 1 : 0;
+      if (slow > 40 && qs > 0.51) { qs = Math.max(0.5, qs - 0.15); slow = 0; fast = 0; fEma = 16.7; applySize(); }
+      else if (fast > 240 && qs < 1) { qs = Math.min(1, qs + 0.15); fast = 0; applySize(); }   // smooth again for ~4s: sharpen back up
     }
     last = now;
-    if (!introStart) introStart = now;
-    introT = reduce ? 1 : Math.min(1, (now - introStart) / 3400);
-    if (!reduce) ang += dt * (0.19 + 0.55 * Math.pow(1 - introT, 2));   // a little faster while the intro plays
+    introT = 1;                       // no intro: the globe shows fully drawn from the first frame
+    if (!reduce) ang += dt * 0.19;
     var k = Math.min(1, dt * 4), moving = false;       // fade to the new theme colours in about a quarter of a second
     for (var ci = 0; ci < 6; ci++) { var df = tgt[ci] - cur[ci]; if (Math.abs(df) > 0.002) { cur[ci] += df * k; moving = true; } else cur[ci] = tgt[ci]; }
     if (moving && reduce) dirty = true;
@@ -2377,6 +2381,12 @@
     if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['data-dfb-theme', 'data-theme', 'class', 'style'] });
   }
   window.addEventListener('storage', themeChanged);
+
+  // coming back to the page: start the timing fresh so the pause isn't counted
+  function resetTiming() { last = 0; fEma = 16.7; slow = 0; fast = 0; }
+  window.addEventListener('blur', resetTiming);
+  window.addEventListener('focus', resetTiming);
+  document.addEventListener('visibilitychange', resetTiming);
 
   var rt = 0;
   window.addEventListener('resize', function() { clearTimeout(rt); rt = setTimeout(function() { if (started) applySize(); else { layout(); if (vis) start(); } }, 120); });
