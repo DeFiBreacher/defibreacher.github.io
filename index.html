@@ -2074,47 +2074,72 @@
   });
 
 })();
-
-/* Constellation Earth, between the rings of logos. Water and land are shaded (WebGL sphere from a
-   land/sea texture); lines are real country borders (Natural Earth 110m); white stars sit along
-   them; each capital is a brighter star in the logo colours.
-   Weight savers: the map data is a separate cached file loaded on demand; nothing is decoded or started until the section is near the screen; the near side
-   only is drawn, in a handful of batched paths; the WebGL fill renders at 75% resolution; it runs at
-   up to 30fps and automatically drops to 20 or 15fps (and thins the dots) on slow machines; it is
-   frozen while scrolling and while off-screen; the static atmosphere is pre-rendered. */
+/* Constellation Earth, between the rings of logos (improved: everything is drawn on the graphics card).
+   One WebGL canvas draws, in order: the shaded sphere (ocean, land, coast glow, faint lat/long grid,
+   sun-glint and an atmosphere halo), the country borders (real Natural Earth 110m), the white border
+   stars, and the capitals as twinkling stars in the logo colours.
+   Why it is smoother: projection and depth fading now run on the GPU for every point and line, so the
+   globe renders at the screen's full refresh rate (no more 30fps canvas drawing) and the star dots no
+   longer fight the sphere for the main thread. Time-based rotation keeps the speed constant.
+   Weight savers kept: map data is a separate cached file loaded only near the screen; nothing starts
+   until the section is near the screen; it pauses off-screen and in hidden tabs; on a slow GPU it
+   automatically lowers its resolution a step at a time; no WebGL means the globe is simply hidden.
+   Theme tint: ocean, grid, coast glow, halo, borders and stars follow --dfb-accent / --dfb-accent-2 and
+   fade smoothly to the new colours when the theme switcher changes them.
+   Day / night: a fixed sun lights one side; the other side is dark with a soft twilight band at the
+   terminator, and the stars and capitals glow a bit brighter on the night side like city lights.
+   Intro: the globe grows and fades in, the borders draw across it, then the capitals light up
+   one by one (about 3.4s, skipped for reduced-motion). */
 (function() {
   var wrap = document.getElementById('dfb-globe-wrap');
-  var cv = document.getElementById('dfb-globe'), glc = document.getElementById('dfb-globe-gl');
+  var glc = document.getElementById('dfb-globe-gl');
+  var cv = document.getElementById('dfb-globe');
   var scene = document.getElementById('dfb-scene');
-  if (!cv || !scene || !wrap || !cv.getContext) return;
-  var ctx = cv.getContext('2d');
+  if (!scene || !wrap || !glc) return;
+  if (cv) cv.style.display = 'none';            // the old 2D overlay canvas is no longer used
 
-  // map data lives in a separate cached file, fetched only when this section is near the screen
-  var DATA_URL = '/assets/js/dfb-globe-data.js?v=1';
+  var DATA_URL = '/assets/js/dfb-globe-data.js?v=2';
   function b64(s) { var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function i16(b, o) { var v = b[o] | (b[o + 1] << 8); return v > 32767 ? v - 65536 : v; }
   function rng(a) { return function() { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-  function sprite(rgb, sz, a0) {
-    var g = document.createElement('canvas'); g.width = g.height = sz;
-    var x = g.getContext('2d'), h = sz / 2, gr = x.createRadialGradient(h, h, 0, h, h, h);
-    gr.addColorStop(0, 'rgba(' + rgb + ',' + a0 + ')'); gr.addColorStop(0.4, 'rgba(' + rgb + ',' + (a0 * 0.4) + ')'); gr.addColorStop(1, 'rgba(' + rgb + ',0)');
-    x.fillStyle = gr; x.fillRect(0, 0, sz, sz); return g;
-  }
 
-  var PAL = [[88, 230, 210], [70, 202, 215]];   // mint teal + cyan from the logo
-  var n = 0, ne = 0, X, Y, Z, FL, SZ, CAP, EA, EB, PX, PY, PZ, EBk, SPR, atmo = null;
-  var R = 225, dpr = Math.min(window.devicePixelRatio || 1, 1.25), GLS = 0.75;
-  var started = false, vis = false, scrolling = false, scrollT = 0;
+  var R = 225, D = 600;                          // sphere radius and canvas box, in CSS px
+  var dpr = Math.min(window.devicePixelRatio || 1, 1.5), qs = 1;   // qs = quality scale, lowered automatically if the GPU is slow
+  var n = 0, ne = 0, nEdge = 0, started = false, vis = false, noGL = false, dirty = true;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ang = -0.35, last = 0, introStart = 0, introT = 0, fEma = 16.7, slow = 0;
+  var lastScroll = 0;
+  window.addEventListener('scroll', function() { lastScroll = performance.now(); }, { passive: true });
   var tilt = 18 * Math.PI / 180, ct = Math.cos(tilt), st = Math.sin(tilt);
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches, ang = -0.35, last = performance.now(), lastDraw = 0;
-  var ema = 6, gap = 32, thin = 1;
+  /* theme colours (0..1 rgb). cur fades towards tgt. [accent, accent-2] */
+  var FB = [0.275, 0.79, 0.84, 0.345, 0.90, 0.82];
+  var cur = FB.slice(), tgt = FB.slice(), probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:0;height:0';
+  scene.appendChild(probe);
+  function readVar(name, fb) {
+    try {
+      var v = getComputedStyle(scene).getPropertyValue(name).trim();
+      if (!v) return fb;
+      probe.style.color = ''; probe.style.color = v;
+      var c = getComputedStyle(probe).color, m = c.match(/-?[\d.]+/g);
+      if (!m || m.length < 3) return fb;
+      var o = c.indexOf('color(') === 0 ? [+m[0], +m[1], +m[2]] : [m[0] / 255, m[1] / 255, m[2] / 255];
+      var mx = Math.max(o[0], o[1], o[2]);
+      if (mx < 0.05 || isNaN(mx)) return fb;
+      var k = mx < 0.6 ? 0.6 / mx : 1;               // keep dark accents bright enough to read on a dark globe
+      return [Math.min(1, o[0] * k), Math.min(1, o[1] * k), Math.min(1, o[2] * k)];
+    } catch (e) { return fb; }
+  }
+  function readTheme(snap) {
+    var a = readVar('--dfb-accent', FB.slice(0, 3)), b = readVar('--dfb-accent-2', null);
+    if (!b) b = [a[0] * 0.9 + 0.06, a[1] * 0.95 + 0.04, a[2] * 0.9 + 0.06];
+    tgt = [a[0], a[1], a[2], b[0], b[1], b[2]];
+    if (snap || reduce) cur = tgt.slice();
+    dirty = true;
+  }
+  var gl = null, ready = false, P = {}, bufPts = null, bufEdge = null, bufQuad = null, ptsArr = null, edgeArr = null;
 
-  /* cheap: set the section/globe box immediately so the page layout never jumps.
-     Also sizes the ring of logos to the globe: on wide screens this gives the same
-     ring as before (radius ~301px, 72px logos); on phones the logos get smaller
-     (52px) and the ring tightens so it sits around the globe instead of overflowing. */
-  /* phones (under 600px wide): no globe, just the ring of logos.
-     The globe is hidden and its map data is never downloaded. */
+  /* phones (under 600px wide): no globe, just the ring of logos. Same ring sizing as before. */
   function isPhone() { return scene.clientWidth < 600; }
   function layout() {
     var W = scene.clientWidth;
@@ -2127,7 +2152,7 @@
       scene.style.height = Math.round(logo * 1.5 + pr * 2 * 0.24 + 40) + 'px';
       return 0;
     }
-    wrap.style.display = '';
+    wrap.style.display = noGL ? 'none' : '';
     scene.classList.remove('dfb-noglobe');
     R = Math.max(110, Math.min(225, W * 0.26));
     var ringMax = W / 2 - logo / 2 - 10;
@@ -2141,36 +2166,48 @@
   }
   layout();
 
-  // heavier: decode the map, build the arrays (runs once, only when the section is near the screen)
+  // decode the map once (only when the section is near the screen)
   function build() {
     var G = window.DFB_GLOBE, sb = b64(G.s), fb = b64(G.f), eb = b64(G.e), i, rnd = rng(9);
-    n = fb.length; FL = fb; X = new Float32Array(n); Y = new Float32Array(n); Z = new Float32Array(n); SZ = new Float32Array(n); CAP = [];
+    n = fb.length; ptsArr = new Float32Array(n * 7);
     for (i = 0; i < n; i++) {
-      var lat = i16(sb, i * 4) / 10 * Math.PI / 180, lon = i16(sb, i * 4 + 2) / 10 * Math.PI / 180, r = rnd();
-      X[i] = Math.cos(lat) * Math.sin(lon); Y[i] = Math.sin(lat); Z[i] = Math.cos(lat) * Math.cos(lon);
-      SZ[i] = FL[i] === 1 ? 0.95 : 0.7;
-      if (FL[i] === 2) CAP.push({ k: i, spi: r < 0.55 ? 0 : 1, ph: rnd() * 6.28, tw: 0.6 + rnd() * 1.4 });
+      var lat = i16(sb, i * 4) / 10 * Math.PI / 180, lon = i16(sb, i * 4 + 2) / 10 * Math.PI / 180, r = rnd(), o = i * 7;
+      ptsArr[o] = Math.cos(lat) * Math.sin(lon); ptsArr[o + 1] = Math.sin(lat); ptsArr[o + 2] = Math.cos(lat) * Math.cos(lon);
+      ptsArr[o + 3] = fb[i];                                   // 0 plain, 1 border node, 2 capital
+      if (fb[i] === 2) { ptsArr[o + 4] = rnd() * 6.28; ptsArr[o + 5] = 0.6 + rnd() * 1.4; ptsArr[o + 6] = r < 0.55 ? 0 : 1; }
     }
-    ne = eb.length / 4; EA = new Uint16Array(ne); EB = new Uint16Array(ne);
-    for (i = 0; i < ne; i++) { EA[i] = eb[i * 4] | (eb[i * 4 + 1] << 8); EB[i] = eb[i * 4 + 2] | (eb[i * 4 + 3] << 8); }
-    PX = new Float32Array(n); PY = new Float32Array(n); PZ = new Float32Array(n); EBk = new Uint8Array(ne);
-    SPR = [sprite(PAL[0].join(','), 48, 0.95), sprite(PAL[1].join(','), 48, 0.95)];
+    ne = eb.length / 4; nEdge = ne * 2; edgeArr = new Uint16Array(nEdge);
+    for (i = 0; i < ne; i++) { edgeArr[i * 2] = eb[i * 4] | (eb[i * 4 + 1] << 8); edgeArr[i * 2 + 1] = eb[i * 4 + 2] | (eb[i * 4 + 3] << 8); }
   }
 
-  /* ---- WebGL sphere: ocean and land (falls back to no fill if WebGL is unavailable) ---- */
-  var gl = null, glReady = false, uAng, uTilt, uC, uR;
+  var GLSL_ROT =
+    'uniform vec2 uA;uniform vec2 uT;uniform float uK;\n' +
+    'const vec3 SUN=vec3(-0.78,0.32,0.54);\n' +
+    'uniform float uIn;\n' +
+    'float reveal(vec3 r){float ib=smoothstep(0.15,0.75,uIn);float key=(r.x+0.35*r.y)*0.5+0.5;return clamp((ib*1.6-0.1-key)/0.18,0.0,1.0);}\n' +
+    'float nightOf(float z){return 1.0-smoothstep(-0.10,0.22,z);}\n' +
+    'vec3 rot(vec3 p){float x1=p.x*uA.x+p.z*uA.y;float z1=-p.x*uA.y+p.z*uA.x;return vec3(x1,p.y*uT.x-z1*uT.y,p.y*uT.y+z1*uT.x);}\n';
+  var PREC = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+
+  function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+  function prog(vs, fs, attrs, unis) {
+    var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    attrs.forEach(function(a, i) { gl.bindAttribLocation(p, i, a); });
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link');
+    var o = { p: p }; unis.forEach(function(u) { o[u] = gl.getUniformLocation(p, u); }); return o;
+  }
+
   function initGL() {
-    if (!glc) return;
     try {
       gl = glc.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
-      if (!gl) return;
-      var vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-      var fs =
-        '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
-        'uniform sampler2D uTex;uniform vec2 uC;uniform float uR;uniform vec2 uA;uniform vec2 uT;\n' +
+      if (!gl) throw new Error('nogl');
+      // 1. sphere: ocean, land, glow, grid, glint, halo (drawn as a full-screen quad inside the canvas box)
+      P.sph = prog(
+        'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}',
+        PREC + 'uniform sampler2D uTex;uniform vec2 uC;uniform float uR;uniform vec2 uA;uniform vec2 uT;uniform vec3 uAc;uniform vec3 uAc2;uniform float uIn;\n' +
         'void main(){\n' +
-        ' vec2 q=(gl_FragCoord.xy-uC)/uR;float r2=dot(q,q);\n' +
-        ' if(r2>1.0){gl_FragColor=vec4(0.0);return;}\n' +
+        ' float sA=smoothstep(0.0,0.35,uIn);vec2 q=(gl_FragCoord.xy-uC)/(uR*(0.9+0.1*sA));float r2=dot(q,q);float r=sqrt(r2);\n' +
+        ' if(r>1.0){float h=clamp(1.0-(r-1.0)/0.19,0.0,1.0);vec2 qn=q/max(r,0.0001);float dd=smoothstep(-0.5,0.6,dot(qn,normalize(vec2(-0.78,0.32))));float a=pow(h,3.0)*0.36*(0.55+0.55*dd);gl_FragColor=vec4(uAc*a,a)*sA;return;}\n' +
         ' float z=sqrt(1.0-r2);\n' +
         ' float Y=q.y*uT.x+z*uT.y;float z1=-q.y*uT.y+z*uT.x;\n' +
         ' float X=q.x*uA.x-z1*uA.y;float Z=q.x*uA.y+z1*uA.x;\n' +
@@ -2179,133 +2216,176 @@
         ' float l=texture2D(uTex,uv).r;\n' +
         ' vec2 d=vec2(1.0/1024.0,1.0/512.0)*1.6;\n' +
         ' float c=abs(l-texture2D(uTex,uv+vec2(d.x,0.0)).r)+abs(l-texture2D(uTex,uv+vec2(0.0,d.y)).r);\n' +
-        ' vec3 N=vec3(q.x,q.y,z);float lam=max(dot(N,normalize(vec3(-0.45,0.55,0.70))),0.0);\n' +
-        ' vec3 ocean=mix(vec3(0.010,0.034,0.040),vec3(0.024,0.098,0.110),lam*0.8+pow(1.0-z,2.0)*0.35);\n' +
-        ' vec3 land=mix(vec3(0.085,0.092,0.100),vec3(0.190,0.200,0.215),lam);\n' +
+        ' vec3 N=vec3(q.x,q.y,z);vec3 L=vec3(-0.78,0.32,0.54);float lr=dot(N,L);float lam=max(lr,0.0);float day=smoothstep(-0.10,0.22,lr);float tw=exp(-pow(lr/0.13,2.0));\n' +
+        ' vec3 ocean=mix(uAc*0.04+0.002,uAc*0.135,lam*0.85+pow(1.0-z,2.0)*0.35);\n' +
+        ' vec3 land=mix(vec3(0.080,0.088,0.097),vec3(0.205,0.216,0.232),lam)+uAc*0.018;\n' +
+        ' float ld=la*57.29578;float lg=lo*57.29578;float w=(57.29578/uR)*1.1/max(z,0.25);\n' +
+        ' float g1=abs(mod(ld+7.5,15.0)-7.5);float g2=abs(mod(lg+7.5,15.0)-7.5)*cos(la);\n' +
+        ' float grid=clamp((1.0-smoothstep(0.0,w,g1))+(1.0-smoothstep(0.0,w,g2)),0.0,1.0);\n' +
+        ' ocean+=uAc*0.75*grid*0.07*(1.0-l);\n' +
+
+        ' vec3 Rf=reflect(-L,N);float spec=pow(max(Rf.z,0.0),48.0)*(1.0-l)*day;\n' +
         ' vec3 col=mix(ocean,land,l);\n' +
-        ' col+=vec3(0.34,0.90,0.80)*clamp(c*1.4,0.0,1.0)*0.30;\n' +
-        ' col+=vec3(0.275,0.79,0.84)*pow(1.0-z,3.0)*0.30;\n' +
-        ' float a=1.0-smoothstep(0.985,1.0,sqrt(r2));\n' +
-        ' gl_FragColor=vec4(col*a,a);\n}';
-      function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
-      var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
-      gl.useProgram(pr);
-      var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        ' col*=mix(0.30,1.0,day);col+=uAc*0.012*(1.0-day);\n' +
+        ' col+=uAc2*clamp(c*1.4,0.0,1.0)*0.32*mix(0.8,1.0,day);\n' +
+        ' col+=uAc2*tw*0.10*(0.5+0.5*l);\n' +
+        ' col+=mix(uAc,vec3(1.0),0.45)*spec*0.20;\n' +
+        ' col+=uAc*pow(1.0-z,3.0)*0.34*(0.55+0.45*day);\n' +
+        ' col+=uAc*smoothstep(0.955,1.0,r)*0.22*(0.6+0.4*day);\n' +
+        ' float a=1.0-smoothstep(1.0-2.0/uR,1.0,r);\n' +
+        ' gl_FragColor=vec4(col*a,a)*sA;\n}',
+        ['p'], ['uTex', 'uC', 'uR', 'uA', 'uT', 'uAc', 'uAc2', 'uIn']);
+      // 2. borders
+      P.lin = prog(
+        'attribute vec3 aP;varying float vD;varying float vN;varying float vR;\n' + GLSL_ROT + 'void main(){vec3 r=rot(aP);vD=r.z;vR=reveal(r);vN=nightOf(dot(r,SUN));gl_Position=vec4(r.x*uK,r.y*uK,0.,1.);}',
+        PREC + 'varying float vD;varying float vN;varying float vR;uniform float uLA;uniform vec3 uAc;\n' +
+        'void main(){if(vD<0.02)discard;float a=(0.2+0.5*smoothstep(0.02,0.85,vD))*uLA;a*=(0.85+0.35*vN)*vR;a=min(a,0.95);gl_FragColor=vec4(uAc*a,a);}',
+        ['aP'], ['uA', 'uT', 'uK', 'uLA', 'uAc', 'uIn']);
+      // 3. plain stars on the borders
+      P.str = prog(
+        'attribute vec3 aP;attribute vec4 aM;varying float vD;varying float vN;varying float vR;uniform float uPx;\n' + GLSL_ROT +
+        'void main(){vec3 r=rot(aP);vD=r.z;vR=reveal(r);vN=nightOf(dot(r,SUN));bool hide=aM.x>1.5||r.z<0.02;\n' +
+        ' gl_Position=hide?vec4(2.,2.,2.,1.):vec4(r.x*uK,r.y*uK,0.,1.);\n' +
+        ' gl_PointSize=hide?0.:(2.0*(aM.x>0.5?0.95:0.7)*uPx+0.6);}',
+        PREC + 'varying float vD;varying float vN;varying float vR;uniform vec3 uAc;\n' +
+        'void main(){if(vD<0.02)discard;vec2 p=gl_PointCoord*2.-1.;float d=dot(p,p);float a=1.-smoothstep(0.5,1.0,d);a*=0.34+0.62*smoothstep(0.02,0.75,vD);a=min(a*(0.8+0.5*vN),1.0)*vR;gl_FragColor=vec4(mix(vec3(0.94,0.965,0.99),uAc,0.18+0.25*vN)*a,a);}',
+        ['aP', 'aM'], ['uA', 'uT', 'uK', 'uPx', 'uAc', 'uIn']);
+      // 4. capitals: glowing, twinkling, logo colours
+      P.cap = prog(
+        'attribute vec3 aP;attribute vec4 aM;varying float vD;varying vec4 vM;varying float vN;varying float vAp;uniform float uCap;\n' + GLSL_ROT +
+        'void main(){vec3 r=rot(aP);vD=r.z;vM=aM;vN=nightOf(dot(r,SUN));\n' +
+        ' float tt=clamp((uIn-0.45)/0.5,0.,1.);vAp=clamp((tt-aM.y/6.2832*0.8)/0.2,0.,1.);\n' +
+        ' bool hide=aM.x<1.5||r.z<0.02||vAp<=0.0;\n' +
+        ' gl_Position=hide?vec4(2.,2.,2.,1.):vec4(r.x*uK,r.y*uK,0.,1.);gl_PointSize=hide?0.:uCap*(0.55+0.45*vAp);}',
+        PREC + 'varying float vD;varying vec4 vM;varying float vN;varying float vAp;uniform float uTime;uniform vec3 uAc;uniform vec3 uAc2;\n' +
+        'void main(){if(vD<0.02)discard;vec2 p=gl_PointCoord*2.-1.;float d=length(p);\n' +
+        ' float tw=0.85+0.15*sin(uTime*vM.z+vM.y);\n' +
+        ' float glow=pow(max(1.-d,0.),2.2)*0.9;float core=1.-smoothstep(0.13,0.2,d);\n' +
+        ' vec3 gc=vM.w>0.5?uAc:uAc2;\n' +
+        ' vec3 cc=mix(gc,vec3(1.0),0.6);\n' +
+        ' float dep=(0.55+0.45*clamp(vD,0.,1.))*(0.85+0.45*vN)*vAp;float a=clamp(glow*dep*tw+sin(vAp*3.14159)*glow*0.6,0.,1.);\n' +
+        ' float al=clamp(max(a,core*dep),0.,1.);vec3 col=min(gc*a+cc*core*dep,vec3(al));gl_FragColor=vec4(col,al);}',
+        ['aP', 'aM'], ['uA', 'uT', 'uK', 'uCap', 'uTime', 'uAc', 'uAc2', 'uIn']);
+
+      bufQuad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufQuad);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      uAng = gl.getUniformLocation(pr, 'uA'); uTilt = gl.getUniformLocation(pr, 'uT'); uC = gl.getUniformLocation(pr, 'uC'); uR = gl.getUniformLocation(pr, 'uR');
-      gl.uniform1i(gl.getUniformLocation(pr, 'uTex'), 0);
+      bufPts = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bufPts); gl.bufferData(gl.ARRAY_BUFFER, ptsArr, gl.STATIC_DRAW);
+      bufEdge = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufEdge); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, edgeArr, gl.STATIC_DRAW);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.DEPTH_TEST);
+
+      ready = false;
       var img = new Image();
       img.onload = function() {
         try {
-          var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+          var tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          glReady = true;
-        } catch (e) { gl = null; }
+          ready = true; dirty = true;
+        } catch (e) { fail(); }
       };
       img.src = 'data:image/png;base64,' + window.DFB_GLOBE.t;
-    } catch (e) { gl = null; }
-    if (!gl && glc) glc.style.display = 'none';
+    } catch (e) { fail(); }
+  }
+  function fail() { gl = null; noGL = true; wrap.style.display = 'none'; }
+
+  glc.addEventListener('webglcontextlost', function(e) { e.preventDefault(); ready = false; }, false);
+  glc.addEventListener('webglcontextrestored', function() { if (started) initGL(); }, false);
+
+  function applySize() {
+    var d = layout(); if (!d) return;
+    D = d; var w = Math.round(d * dpr * qs);
+    if (glc.width !== w) { glc.width = w; glc.height = w; }
+    dirty = true;
   }
 
-  function buffers() {
-    var d = layout();
-    if (!d) return;
-    cv.width = Math.round(d * dpr); cv.height = Math.round(d * dpr);
-    if (glc) { glc.width = Math.round(cv.width * GLS); glc.height = glc.width; }
-    atmo = document.createElement('canvas'); atmo.width = cv.width; atmo.height = cv.height;
-    var a = atmo.getContext('2d'), c = cv.width / 2, k = dpr;
-    var ag = a.createRadialGradient(c, c, R * 0.92 * k, c, c, R * 1.17 * k);
-    ag.addColorStop(0, 'rgba(70,202,215,0)'); ag.addColorStop(0.5, 'rgba(70,202,215,.17)'); ag.addColorStop(1, 'rgba(70,202,215,0)');
-    a.fillStyle = ag; a.beginPath(); a.arc(c, c, R * 1.17 * k, 0, 6.2832); a.fill();
-    a.strokeStyle = 'rgba(70,202,215,.12)'; a.lineWidth = 1; a.beginPath(); a.arc(c, c, R * k, 0, 6.2832); a.stroke();
+  function attrib(buf, loc, size, stride, off) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, off);
   }
 
   function draw(now) {
     requestAnimationFrame(draw);
-    if (wrap.style.display === 'none') return;
-    if (!vis || document.hidden || scrolling) { last = now; return; }
-    if (now - lastDraw < gap) return;
-    lastDraw = now;
-    var t0 = performance.now();
-    var dt = Math.min((now - last) / 1000, 0.1); last = now;
-    if (!reduce) ang += dt * 0.19;
-    var ca = Math.cos(ang), sa = Math.sin(ang), W = cv.width, cx = W / 2, cy = W / 2, k, tt = now / 1000, S = R * dpr;
+    if (noGL || !gl || !ready || wrap.style.display === 'none') return;
+    if (!vis || document.hidden) { last = 0; return; }
+    if (reduce && !dirty) return;
+    if (now - lastScroll < 140) { last = 0; return; }   // keep the page smooth: the globe holds still while scrolling
+    var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+    if (last) {
+      // if the screen runs below ~33fps for a while, step the resolution down (never back up)
+      fEma = fEma * 0.95 + (now - last) * 0.05;
+      slow = fEma > 21 ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 40 && qs > 0.51) { qs = Math.max(0.5, qs - 0.15); slow = 0; fEma = 16.7; applySize(); }
+    }
+    last = now;
+    if (!introStart) introStart = now;
+    introT = reduce ? 1 : Math.min(1, (now - introStart) / 3400);
+    if (!reduce) ang += dt * (0.19 + 0.55 * Math.pow(1 - introT, 2));   // a little faster while the intro plays
+    var k = Math.min(1, dt * 4), moving = false;       // fade to the new theme colours in about a quarter of a second
+    for (var ci = 0; ci < 6; ci++) { var df = tgt[ci] - cur[ci]; if (Math.abs(df) > 0.002) { cur[ci] += df * k; moving = true; } else cur[ci] = tgt[ci]; }
+    if (moving && reduce) dirty = true;
+    dirty = false;
 
-    if (gl && glReady) {
-      var gw = glc.width;
-      gl.viewport(0, 0, gw, gw); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(uAng, ca, sa); gl.uniform2f(uTilt, ct, st); gl.uniform2f(uC, gw / 2, gw / 2); gl.uniform1f(uR, S * GLS);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
+    var w = glc.width, pxPer = w / D, K = 2 * R / D, ca = Math.cos(ang), sa = Math.sin(ang);
+    gl.viewport(0, 0, w, w); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, W);
-    ctx.drawImage(atmo, 0, 0);
+    // sphere
+    gl.useProgram(P.sph.p);
+    gl.disableVertexAttribArray(1);
+    attrib(bufQuad, 0, 2, 0, 0);
+    gl.uniform1i(P.sph.uTex, 0); gl.uniform2f(P.sph.uC, w / 2, w / 2); gl.uniform1f(P.sph.uR, R * pxPer);
+    gl.uniform2f(P.sph.uA, ca, sa); gl.uniform2f(P.sph.uT, ct, st); gl.uniform1f(P.sph.uIn, introT); gl.uniform3f(P.sph.uAc, cur[0], cur[1], cur[2]); gl.uniform3f(P.sph.uAc2, cur[3], cur[4], cur[5]);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    for (k = 0; k < n; k++) {
-      var x1 = X[k] * ca + Z[k] * sa, z1 = -X[k] * sa + Z[k] * ca, y2 = Y[k] * ct - z1 * st;
-      PX[k] = cx + x1 * S; PY[k] = cy - y2 * S; PZ[k] = Y[k] * st + z1 * ct;
-    }
-    var b;
-    for (k = 0; k < ne; k++) {
-      var zz = (PZ[EA[k]] + PZ[EB[k]]) * 0.5;
-      EBk[k] = zz > 0.02 ? 1 + Math.min(3, Math.floor(zz * 4)) : 0;
-    }
-    ctx.lineWidth = Math.max(0.8, dpr * 0.8);
-    for (b = 1; b <= 4; b++) {
-      ctx.strokeStyle = 'rgba(70,202,215,' + (0.14 + b * 0.13).toFixed(2) + ')';
-      ctx.beginPath();
-      for (k = 0; k < ne; k++) if (EBk[k] === b) { ctx.moveTo(PX[EA[k]], PY[EA[k]]); ctx.lineTo(PX[EB[k]], PY[EB[k]]); }
-      ctx.stroke();
-    }
-    for (b = 1; b <= 3; b++) {
-      ctx.fillStyle = 'rgba(240,246,252,' + (0.3 + b * 0.22).toFixed(2) + ')';
-      ctx.beginPath();
-      for (k = 0; k < n; k++) {
-        if (FL[k] === 2) continue;
-        if (FL[k] === 0 && thin > 1 && (k % thin)) continue;     // thin the plain dots on slow machines
-        var d = PZ[k]; if (d <= 0.02) continue;
-        if (1 + Math.min(2, Math.floor(d * 3)) === b) { var s = SZ[k] * dpr; ctx.rect(PX[k] - s, PY[k] - s, s * 2, s * 2); }
-      }
-      ctx.fill();
-    }
-    for (k = 0; k < CAP.length; k++) {
-      var c = CAP[k], j = c.k, dz = PZ[j]; if (dz <= 0.02) continue;
-      var a2 = (0.55 + 0.45 * dz) * (reduce ? 1 : 0.85 + 0.15 * Math.sin(tt * c.tw + c.ph)), g = 19 * (R / 200) * dpr;
-      ctx.globalAlpha = Math.min(1, a2); ctx.drawImage(SPR[c.spi], PX[j] - g / 2, PY[j] - g / 2, g, g);
-      ctx.fillStyle = c.spi ? 'rgb(160,226,236)' : 'rgb(168,242,230)';
-      var cs = 1.7 * dpr; ctx.fillRect(PX[j] - cs, PY[j] - cs, cs * 2, cs * 2);
-    }
-    ctx.globalAlpha = 1;
+    // borders
+    gl.useProgram(P.lin.p);
+    gl.disableVertexAttribArray(1);
+    attrib(bufPts, 0, 3, 28, 0);
+    gl.uniform2f(P.lin.uA, ca, sa); gl.uniform2f(P.lin.uT, ct, st); gl.uniform1f(P.lin.uK, K); gl.uniform3f(P.lin.uAc, cur[0], cur[1], cur[2]); gl.uniform1f(P.lin.uIn, introT);
+    gl.uniform1f(P.lin.uLA, pxPer > 1.3 ? 1.4 : 1.0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bufEdge);
+    gl.drawElements(gl.LINES, nEdge, gl.UNSIGNED_SHORT, 0);
 
-    // adapt: if drawing is slow on this machine, lower the frame rate and thin the dots
-    ema = ema * 0.9 + (performance.now() - t0) * 0.1;
-    gap = ema > 20 ? 67 : (ema > 11 ? 50 : 32);
-    thin = ema > 20 ? 3 : (ema > 11 ? 2 : 1);
+    // stars, then capitals
+    gl.useProgram(P.str.p);
+    attrib(bufPts, 0, 3, 28, 0); attrib(bufPts, 1, 4, 28, 12);
+    gl.uniform2f(P.str.uA, ca, sa); gl.uniform2f(P.str.uT, ct, st); gl.uniform1f(P.str.uK, K); gl.uniform3f(P.str.uAc, cur[0], cur[1], cur[2]); gl.uniform1f(P.str.uIn, introT); gl.uniform1f(P.str.uPx, pxPer);
+    gl.drawArrays(gl.POINTS, 0, n);
+
+    gl.useProgram(P.cap.p);
+    attrib(bufPts, 0, 3, 28, 0); attrib(bufPts, 1, 4, 28, 12);
+    gl.uniform2f(P.cap.uA, ca, sa); gl.uniform2f(P.cap.uT, ct, st); gl.uniform1f(P.cap.uK, K); gl.uniform3f(P.cap.uAc, cur[0], cur[1], cur[2]); gl.uniform1f(P.cap.uIn, introT); gl.uniform3f(P.cap.uAc2, cur[3], cur[4], cur[5]);
+    gl.uniform1f(P.cap.uCap, 19 * (R / 200) * pxPer); gl.uniform1f(P.cap.uTime, reduce ? 0 : now / 1000);
+    gl.drawArrays(gl.POINTS, 0, n);
   }
 
   function start() {
     if (started || isPhone()) return; started = true;
-    function go() { build(); initGL(); buffers(); requestAnimationFrame(draw); }
+    function go() { build(); readTheme(true); initGL(); applySize(); requestAnimationFrame(draw); }
     if (window.DFB_GLOBE) { go(); return; }
     var sc = document.createElement('script');
     sc.src = DATA_URL; sc.async = true; sc.onload = go;
     document.head.appendChild(sc);
   }
 
+  // theme switcher: re-read the colours whenever the theme attribute / class / inline vars change on <html> or <body>
+  var tt = 0;
+  function themeChanged() { clearTimeout(tt); tt = setTimeout(function() { readTheme(false); }, 60); }
+  if (window.MutationObserver) {
+    var mo = new MutationObserver(themeChanged);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-dfb-theme', 'data-theme', 'class', 'style'] });
+    if (document.body) mo.observe(document.body, { attributes: true, attributeFilter: ['data-dfb-theme', 'data-theme', 'class', 'style'] });
+  }
+  window.addEventListener('storage', themeChanged);
+
   var rt = 0;
-  window.addEventListener('resize', function() { clearTimeout(rt); rt = setTimeout(function() { if (started) buffers(); else { layout(); if (vis) start(); } }, 120); });
-  window.addEventListener('scroll', function() { scrolling = true; clearTimeout(scrollT); scrollT = setTimeout(function() { scrolling = false; }, 180); }, { passive: true });
+  window.addEventListener('resize', function() { clearTimeout(rt); rt = setTimeout(function() { if (started) applySize(); else { layout(); if (vis) start(); } }, 120); });
 
   if ('IntersectionObserver' in window) {
-    // start (and keep running) only while the section is within ~400px of the screen
     new IntersectionObserver(function(e) { vis = e[0].isIntersecting; if (vis) start(); }, { rootMargin: '400px 0px' }).observe(scene);
   } else { vis = true; start(); }
 })();
+
 </script>
 
 
