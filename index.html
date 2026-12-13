@@ -3028,6 +3028,13 @@
 @media(min-width:721px){
  .about-section .mg .mg-row:not(.mg-row2) .mg-pq{font-size:min(1.5rem,calc((100cqi - 250px) / 17.5))}
  .about-section .mg .mg-row2 .mg-pq{font-size:min(1.7rem,calc((100cqi - 250px) / 16))}
+ /* paragraphs: looser lines (the quote blocks keep their earlier sizes, spacing and column widths) */
+ .about-section .mg .mg-body{line-height:2.05}
+ /* one text size for every paragraph (so every keyword matches every other keyword, and every plain word matches too),
+    then the words are spread a little so the lines fill the space they are given */
+ .about-section .mg .mg-body{font-size:min(1.45rem,calc((100cqi - 258px) / 25.2))}
+ .about-section .mg .mg-body{word-spacing:.12em}
+ .about-section .mg .mg-row2 .mg-body{white-space:nowrap}
 }
 .about-section .popup-box{margin-top:1.2rem}
 @media(max-width:720px){
@@ -3050,6 +3057,42 @@
       try { localStorage.setItem('dfb-hint-seen', '1'); } catch (e) {}
     });
   });
+})();
+</script>
+<script>
+/* One text size for both paragraphs, so every keyword matches every other keyword and every plain word
+   matches every other plain word. The size is the biggest that paragraph 1 can take while the quote beside it
+   keeps the width it had before (QMIN). Paragraph 2 then spreads its words a little and sits centred in its
+   frame, never by getting bigger. Change MAXREM to cap the size. */
+(function () {
+  var mg = document.getElementById('mg');
+  if (!mg) return;
+  var b1 = mg.querySelector('.mg-row:not(.mg-row2) .mg-body'), b2 = mg.querySelector('.mg-row2 .mg-body');
+  var QMIN = 250, MAXREM = 1.75;
+  function lineW(el) { var r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; }
+  function fit() {
+    b1.style.fontSize = b2.style.fontSize = b2.style.wordSpacing = b2.style.paddingLeft = '';
+    if (window.innerWidth <= 720) return;
+    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, cap = MAXREM * rem;
+    var cs = getComputedStyle(mg), W = mg.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var row = b1.parentElement, gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+    var f = parseFloat(getComputedStyle(b1).fontSize), w1 = lineW(b1), pad = parseFloat(getComputedStyle(b1).paddingRight) || 0;
+    var allowed = W - 2 * gap - 1 - QMIN - pad;
+    if (w1 > 0 && allowed > w1) f = Math.min(cap, f * allowed / w1);
+    b1.style.fontSize = b2.style.fontSize = f + 'px';
+    var w2 = lineW(b2), room = b2.clientWidth - 8 - w2;
+    var first = (b2.innerText.split('\n')[0] || ''), gaps = (first.match(/ /g) || []).length;
+    if (room > 0 && gaps) {
+      var base = parseFloat(getComputedStyle(b2).wordSpacing) || 0;
+      b2.style.wordSpacing = Math.min(base + room / gaps, base + 0.18 * f) + 'px';
+    }
+    b2.style.paddingLeft = '';
+    var left = (b2.clientWidth - lineW(b2)) / 2;    // whatever room is left: centre the paragraph in its frame
+    if (left > 4) b2.style.paddingLeft = (left - 4) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  fit();
 })();
 </script>
 <script>
