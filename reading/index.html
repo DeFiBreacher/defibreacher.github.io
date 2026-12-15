@@ -48,14 +48,14 @@
 <meta property="og:url" content="https://defibreacher.github.io/reading/" />
 <meta property="og:site_name" content="DeFiBreacher" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-14T13:24:37+05:30" />
-<meta property="article:modified_time" content="2026-12-14T13:24:37+05:30" />
+<meta property="article:published_time" content="2026-12-15T20:39:51+05:30" />
+<meta property="article:modified_time" content="2026-12-15T20:39:51+05:30" />
 <meta property="og:image" content="https://defibreacher.github.io/assets/img/og-card.png" /><meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/og-card.png" />
 <meta name="twitter:title" content="Reading" />
 <meta name="twitter:site" content="@DeFiBreacher" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-14T13:24:37+05:30","datePublished":"2026-12-14T13:24:37+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi.","headline":"Reading","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/reading/"},"url":"https://defibreacher.github.io/reading/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-15T20:39:51+05:30","datePublished":"2026-12-15T20:39:51+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi.","headline":"Reading","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/reading/"},"url":"https://defibreacher.github.io/reading/"}</script>
 <!-- End Jekyll SEO tag -->
 
 
@@ -2270,7 +2270,7 @@
     </div>
   </div>
 
-  <!-- Security Tip: a slim strip with a violet edge -->
+  <!-- Security Tip: a slim strip -->
   <div class="panel-section tip-section" style="--i:1">
     <span class="panel-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M12 9v4M12 16h.01"/></svg></span>
     <div class="tip-main">
@@ -2384,7 +2384,28 @@
   color: var(--k);
 }
 #panel-wrapper .custom-panel .panel-heading,
-#main-content .custom-panel .panel-heading { color: var(--k) !important; }
+#main-content .custom-panel .panel-heading { color: var(--dfb-bright) !important; }
+
+/* titles: bolder, white, with a slow light sweep and a small cyan bar so they stand apart from the text below */
+.panel-title {
+  position: relative;
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  background: linear-gradient(100deg, #fff 0%, #fff 38%, #8af0ff 50%, #fff 62%, #fff 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: title-sweep 6s ease-in-out infinite;
+}
+@keyframes title-sweep {
+  0%   { background-position: 100% 0; }
+  45%, 100% { background-position: 0% 0; }
+}
+
 .panel-heading::before,
 .panel-heading::after { content: none; }
 .panel-ico {
@@ -2424,14 +2445,9 @@
   pointer-events: none;
 }
 .quote-heading { margin: 0 0 12px; }
-.quote-heading .panel-ico, .quote-heading .panel-num { display: none; }
-.quote-heading::before {
-  content: '';
-  display: block;
-  width: 18px;
-  height: 1px;
-  background: currentColor;
-}
+.quote-heading .panel-num { display: none; }
+.quote-heading .panel-ico, .tools-heading .panel-ico { width: auto; height: auto; background: none; border: 0; border-radius: 0; }
+.quote-heading .panel-ico svg, .tools-heading .panel-ico svg { width: 15px; height: 15px; }
 .quote-box { min-height: 104px; }
 .quote-text {
   position: relative;
@@ -2456,8 +2472,11 @@
   border: 1px solid color-mix(in srgb, var(--k) 28%, transparent);
 }
 .quote-author:empty { display: none; }
+.qm-open, .qm-close { font-style: normal; font-weight: 700; font-size: 1.35em; line-height: 0; vertical-align: -0.12em; }
+.qm-open  { color: #2dd4bf; }   /* teal */
+.qm-close { color: #38e1ff; }   /* cyan */
 
-/* ── Tip: slim strip with a violet edge ── */
+/* ── Tip: slim strip ── */
 .tip-section {
   display: grid;
   grid-template-columns: 30px 1fr;
@@ -2470,7 +2489,7 @@
 .tip-box { min-height: 46px; }
 .tip-text {
   font-family: 'Newsreader', Georgia, serif;
-  font-size: 0.88rem;
+  font-size: 1rem;
   color: var(--dfb-bright);
   line-height: 1.6;
   margin: 0;
@@ -2519,8 +2538,6 @@
 /* ── Tools: square tiles, grouped by class ── */
 .tools-panel { padding: 14px 12px 12px; }
 .tools-heading { margin: 0 4px 4px; }
-.tools-heading .panel-ico { display: none; }
-.tools-heading::before { content: ''; display: block; width: 18px; height: 1px; background: currentColor; }
 .tools-label {
   display: flex;
   align-items: center;
@@ -2624,11 +2641,11 @@
 .tool-badge:hover .tb-emoji { transform: scale(1.18) rotate(-6deg); }
 .tool-badge:focus-visible { outline: 2px solid var(--gc); outline-offset: 2px; }
 
-/* ── dark glass for the Tip and Tools cards (same idea as the main text widget, but darker) ── */
+/* ── glass for the Tip and Tools cards (a touch darker and a little more see-through) ── */
 .tip-section, .tools-panel {
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0) 28%),
-    linear-gradient(180deg, rgba(5, 10, 16, 0.62), rgba(2, 5, 9, 0.8));
+    linear-gradient(180deg, rgba(10, 16, 24, 0.56), rgba(6, 10, 16, 0.7));
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   backdrop-filter: blur(18px) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.06);
@@ -2665,10 +2682,20 @@
 }
 .tip-section > .panel-ico {
   position: relative;
+  border-radius: 50%;                       /* round badge instead of a square */
   color: #8af0ff;
-  background: rgba(56, 225, 255, 0.1);
-  border-color: rgba(56, 225, 255, 0.42);
-  box-shadow: 0 0 20px -4px rgba(56, 225, 255, 0.65);
+  background: radial-gradient(circle at 50% 35%, rgba(56, 225, 255, 0.22), rgba(56, 225, 255, 0.05) 70%);
+  border-color: rgba(56, 225, 255, 0.5);
+  box-shadow: 0 0 18px -4px rgba(56, 225, 255, 0.55), inset 0 0 10px rgba(56, 225, 255, 0.12);
+}
+/* thin dashed outer ring */
+.tip-section > .panel-ico::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(56, 225, 255, 0.35);
+  pointer-events: none;
 }
 .tip-section > .panel-ico::after {
   content: '';
@@ -2728,6 +2755,7 @@
   .panel-section { animation: none; }
   .quote-text, .quote-author, .tip-text, .refresh-btn i, .tb-emoji, .tool-badge, .tool-badge::before, .tool-badge::after { transition: none; }
   .panel-ring { display: none; }
+  .panel-title { animation: none; }
 }
 </style>
 
@@ -2773,7 +2801,10 @@ function newQuote(instant) {
   var textEl = document.getElementById('quote-text');
   var authorEl = document.getElementById('quote-author');
   function apply() {
-    textEl.textContent = '“' + quotes[idx].text + '”';
+    textEl.textContent = '';
+    var o = document.createElement('span'); o.className = 'qm-open'; o.textContent = '“';
+    var c = document.createElement('span'); c.className = 'qm-close'; c.textContent = '”';
+    textEl.appendChild(o); textEl.appendChild(document.createTextNode(quotes[idx].text)); textEl.appendChild(c);
     authorEl.textContent = '— ' + quotes[idx].author;
   }
   if (instant === true) { apply(); } else { spinBtn('.quote-section .refresh-btn'); swapText([textEl, authorEl], apply); }
@@ -2856,6 +2887,7 @@ Promise.all([
   document.getElementById('tip-text').textContent = 'Could not load tips.';
 });
 </script>
+
           </div>
 
           
