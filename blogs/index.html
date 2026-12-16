@@ -48,14 +48,14 @@
 <meta property="og:url" content="https://defibreacher.github.io/blogs/" />
 <meta property="og:site_name" content="DeFiBreacher" />
 <meta property="og:type" content="article" />
-<meta property="article:published_time" content="2026-12-16T06:36:36+05:30" />
-<meta property="article:modified_time" content="2026-12-16T06:36:36+05:30" />
+<meta property="article:published_time" content="2026-12-16T06:39:32+05:30" />
+<meta property="article:modified_time" content="2026-12-16T06:39:32+05:30" />
 <meta property="og:image" content="https://defibreacher.github.io/assets/img/og-card.png" /><meta name="twitter:card" content="summary_large_image" />
       <meta property="twitter:image" content="https://defibreacher.github.io/assets/img/og-card.png" />
 <meta name="twitter:title" content="Blogs" />
 <meta name="twitter:site" content="@DeFiBreacher" />
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-16T06:36:36+05:30","datePublished":"2026-12-16T06:36:36+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi.","headline":"Blogs","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/blogs/"},"url":"https://defibreacher.github.io/blogs/"}</script>
+{"@context":"https://schema.org","@type":"BlogPosting","dateModified":"2026-12-16T06:39:32+05:30","datePublished":"2026-12-16T06:39:32+05:30","description":"Web3 Security Researcher who focuses on blockchain security, smart contract auditing, vulnerability research, exploit analysis, protocol security, and DeFi.","headline":"Blogs","mainEntityOfPage":{"@type":"WebPage","@id":"https://defibreacher.github.io/blogs/"},"url":"https://defibreacher.github.io/blogs/"}</script>
 <!-- End Jekyll SEO tag -->
 
 
@@ -1967,7 +1967,7 @@ function toggleSubcats(listId, btn) {
   text-transform: uppercase;
 }
 #panel-wrapper .custom-panel .panel-heading,
-#main-content .custom-panel .panel-heading { color: var(--dfb-bright) !important; }
+#main-content .custom-panel .panel-heading { color: var(--k) !important; }
 .panel-heading::before,
 .panel-heading::after { content: none; }
 .panel-ico {
@@ -1996,7 +1996,7 @@ function toggleSubcats(listId, btn) {
 /* ── Quote ── */
 .quote-box {
   position: relative;
-  min-height: 110px;
+  min-height: 96px;
 }
 .quote-box::before {
   content: '\201C';
@@ -2011,28 +2011,20 @@ function toggleSubcats(listId, btn) {
 }
 .quote-text {
   position: relative;
-  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-  font-size: 1.2rem;
+  font-size: 0.9rem;
   color: var(--dfb-bright);
-  line-height: 1.5;
+  line-height: 1.6;
   font-style: italic;
-  font-weight: 400;
-  letter-spacing: 0.005em;
-  margin-bottom: 0.7rem;
+  font-weight: 500;
+  margin-bottom: 0.5rem;
 }
 .quote-author {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--k);
   margin: 0;
 }
-/* quote marks: teal opening, cyan closing */
-.qm-open, .qm-close { font-style: normal; font-weight: 700; font-size: 1.35em; line-height: 0; vertical-align: -0.12em; }
-.qm-open  { color: #2dd4bf; }
-.qm-close { color: #38e1ff; }
 
 /* ── Tip ── */
 .tip-box {
@@ -2048,7 +2040,7 @@ function toggleSubcats(listId, btn) {
   background: linear-gradient(180deg, var(--k), color-mix(in srgb, var(--k) 20%, transparent));
 }
 .tip-text {
-  font-size: 1rem;
+  font-size: 0.88rem;
   color: var(--dfb-bright);
   line-height: 1.6;
   margin: 0;
@@ -2272,10 +2264,7 @@ function newQuote(instant) {
   var textEl = document.getElementById('quote-text');
   var authorEl = document.getElementById('quote-author');
   function apply() {
-    textEl.textContent = '';
-    var o = document.createElement('span'); o.className = 'qm-open'; o.textContent = '“';
-    var c = document.createElement('span'); c.className = 'qm-close'; c.textContent = '”';
-    textEl.appendChild(o); textEl.appendChild(document.createTextNode(quotes[idx].text)); textEl.appendChild(c);
+    textEl.textContent = '“' + quotes[idx].text + '”';
     authorEl.textContent = '— ' + quotes[idx].author;
   }
   if (instant === true) { apply(); } else { spinBtn('.quote-section .refresh-btn'); swapText([textEl, authorEl], apply); }
