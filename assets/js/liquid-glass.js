@@ -3,6 +3,8 @@
 (function () {
   var root = document.documentElement;
   var REDUCE = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* small phones: no globe, the logos are plain sharp pictures in glass beads (liquid-glass.css, section 37) */
+  if (innerWidth < 600) root.classList.add('lg-grid');
 
   /* ---- hire button in the top bar: opens the Hire Me box ---- */
   var sw = document.getElementById('theme-switcher');
@@ -185,7 +187,7 @@
 
   var level = 0, W = 0, H = 0, q = Math.min(window.devicePixelRatio || 1, 1.25);
   function size() { W = cv.clientWidth || window.innerWidth; H = cv.clientHeight || window.innerHeight;      /* the real drawn size: a scrollbar takes some of the window */
-    q = Math.min(window.devicePixelRatio || 1, [1.25, 1, .8, .6][level], Math.sqrt(5.5e6 / (W * H))); cv.width = Math.round(W * q); cv.height = Math.round(H * q); gl.viewport(0, 0, cv.width, cv.height); if (REDUCE) draw(0); }
+    q = Math.min(window.devicePixelRatio || 1, (PHONE ? [1.75, 1.25, 1, .8] : [1.25, 1, .8, .6])[level], Math.sqrt(5.5e6 / (W * H))); cv.width = Math.round(W * q); cv.height = Math.round(H * q); gl.viewport(0, 0, cv.width, cv.height); if (REDUCE) draw(0); }
 
   /* ---- springs: everything liquid moves on these ---- */
   function Spring(k, c) { this.x = null; this.v = 0; this.k = k; this.c = c; }
@@ -297,7 +299,7 @@
     /* scrolling: the bar pulls apart into two drops, one per group; at the top it melts back into one bar */
     var lEnd = x0, rStart = x1;
     shown.forEach(function (e, k) { var c = rects[k], hw = e.offsetWidth / 2; if (e.matches('.cht-name,.cht-badge,.cht-avail')) lEnd = Math.max(lEnd, c[0] + hw + 18); else rStart = Math.min(rStart, c[0] - hw - 9); });
-    var can = rStart - lEnd > 150, s = Math.max(0, tb.split.to(scrolled && can ? 1 : 0, dt)), le = mix(x1, lEnd, s), rs = mix(x0, rStart, s), gap = rs - le;
+    var can = rStart - lEnd > (W < 600 ? 34 : 150), s = Math.max(0, tb.split.to(scrolled && can ? 1 : 0, dt)), le = mix(x1, lEnd, s), rs = mix(x0, rStart, s), gap = rs - le;
     tk = gap < 0 ? 1 + 52 * Math.max(0, 1 + gap / 70) : 1 + 52 * Math.max(0, 1 - gap / 190);
     V.TL = [(x0 + le) / 2, cy, (le - x0) / 2, hh]; V.TR = [(rs + x1) / 2, cy, (x1 - rs) / 2, hh];
 
@@ -417,7 +419,7 @@
 
   function initLogos() {
     var wrap = document.getElementById('dfb-carousel-wrap'), scene = document.getElementById('dfb-scene'), globe = document.getElementById('dfb-globe-gl');
-    if (!wrap || !scene) return;
+    if (!wrap || !scene || root.classList.contains('lg-grid')) return;
     var imgs = [].slice.call(scene.querySelectorAll('.dfb-c-icon img')); if (!imgs.length) return;
     var c = document.createElement('canvas'), g; c.className = 'lg-logos'; c.setAttribute('aria-hidden', 'true');
     g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!g) return;
@@ -456,7 +458,7 @@
   }
 
   function logos(now, dt) {
-    var g = lg.g, o = lg.wrap.getBoundingClientRect(), Q = Math.min(window.devicePixelRatio || 1, PHONE ? 1.25 : 1.5) * [1, .85, .72, .6][level], w = Math.round(o.width * Q), h = Math.round(o.height * Q), i;
+    var g = lg.g, o = lg.wrap.getBoundingClientRect(), Q = Math.min(window.devicePixelRatio || 1, PHONE ? 2 : 1.5) * [1, .85, .72, .6][level], w = Math.round(o.width * Q), h = Math.round(o.height * Q), i;
     if (!w || !h) return;
     if (lg.c.width !== w || lg.c.height !== h) { lg.c.width = w; lg.c.height = h; g.activeTexture(g.TEXTURE1); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, lg.fF); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, lg.F, 0); }
     var sw = Math.ceil(W / 6), sh = Math.ceil(H / 6), T = REDUCE ? 20 : now / 1000 + 20;
@@ -676,7 +678,7 @@
   }
   /* cards that scroll with the page */
   function flow(now, dt) {
-    var g = cd.g, rr = cd.row.getBoundingClientRect(), M = 340, ch = Math.min(Math.round(H + 2 * M), Math.round(rr.height)), Q = Math.min(window.devicePixelRatio || 1, [1.25, 1, .8, .7][level], Math.sqrt(5.5e6 / (rr.width * ch)));
+    var g = cd.g, rr = cd.row.getBoundingClientRect(), M = 340, ch = Math.min(Math.round(H + 2 * M), Math.round(rr.height)), Q = Math.min(window.devicePixelRatio || 1, (PHONE ? [1.75, 1.25, 1, .8] : [1.25, 1, .8, .7])[level], Math.sqrt(5.5e6 / (rr.width * ch)));
     var want = Math.round(Math.max(0, Math.min(rr.height - ch, -rr.top - M))), T = cd.top;
     if (T === null || (rr.top + T > -50 && T > 0) || (rr.top + T + ch < H + 50 && T + ch < rr.height - 2) || cd.ch !== ch) { cd.top = want; cd.ch = ch; cd.c.style.top = want + 'px'; cd.c.style.height = ch + 'px'; }
     var w = Math.round(rr.width * Q), h = Math.round(ch * Q); if (cd.c.width !== w || cd.c.height !== h) { cd.c.width = w; cd.c.height = h; }
@@ -854,7 +856,7 @@
     k = Math.max(-1.1, Math.min(1.1, p.sq.to(0, dt))); p.ang += p.sp * dt / R;
     var y = 23 + 14.5 / (1 + k * .16) + p.hop, fc = p.face.to(p.dir, dt), tl = p.tilt.to(p.air ? Math.max(-.35, Math.min(.35, p.vy / 520)) * p.dir : 0, dt); if (Math.abs(fc) < .12) fc = .12 * (fc < 0 ? -1 : 1);
     p.swim.style.transform = 'translate3d(' + p.x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0)'; p.tu.style.transform = 'rotate(' + tl.toFixed(3) + 'rad) scaleX(' + Math.max(-1.04, Math.min(1.04, fc)).toFixed(3) + ')';
-    if (!p.l) return; var M = 16, Q = Math.min(window.devicePixelRatio || 1, [1.5, 1.25, 1, 1][level]), cw = Math.round((w + 2 * M) * Q), ch = Math.round((h + 2 * M) * Q), g = p.g, l = p.l; if (p.c.width !== cw || p.c.height !== ch) { p.c.width = cw; p.c.height = ch; }
+    if (!p.l) return; var M = 16, Q = Math.min(window.devicePixelRatio || 1, (PHONE ? [2, 1.5, 1, 1] : [1.5, 1.25, 1, 1])[level]), cw = Math.round((w + 2 * M) * Q), ch = Math.round((h + 2 * M) * Q), g = p.g, l = p.l; if (p.c.width !== cw || p.c.height !== ch) { p.c.width = cw; p.c.height = ch; }
     g.viewport(0, 0, cw, ch); g.uniform1f(l.Q, Q); g.uniform1f(l.HH, ch); g.uniform1f(l.T, REDUCE ? 20 : now / 1000 + 20); g.uniform1f(l.G, 1); g.uniform4f(l.A, p.A[0] + M, p.A[1] + M, p.A[2], p.A[3]); g.uniform4f(l.B, p.B[0] + M, p.B[1] + M, p.B[2], p.B[3]); g.uniform4f(l.K, p.x + M, 23 + M + p.hop, R, 0); g.uniform2f(l.KQ, 1 + k * .16, p.ang); g.drawArrays(g.TRIANGLES, 0, 3);
   }
   initFoot();
@@ -924,7 +926,7 @@
     var gr = z.gr.to(t ? 1 : -1, dt); if (z.ta && gr > 0) { a = z.ta; var x1 = z.x.to(a[0], dt), y1 = z.y.to(a[1], dt), x2 = z.tx.to(a[0], dt), y2 = z.ty.to(a[1], dt), w1 = z.w.to(a[2], dt), h1 = z.h.to(a[3], dt), dd = Math.hypot(x1 - x2, y1 - y2), lim = 90; if (dd > lim) { x2 = z.tx.x = x1 + (x2 - x1) * lim / dd; y2 = z.ty.x = y1 + (y2 - y1) * lim / dd; dd = lim; } var te = Math.min(1, dd / 120), g1 = Math.min(1, gr); MP_ = [x1, y1, w1 * (.6 + .4 * g1), h1 * g1]; MT_ = [x2, y2, w1 * (.6 + .4 * g1) * (1 - .3 * te), h1 * g1 * (1 - .34 * te)]; if (z.inB) { var br = z.body.getBoundingClientRect(); CLp = [br.top, br.bottom]; } }
     z.rp.t += dt; z.busy = stir === 1; stir = was;
     if (!z.colAt || now - z.colAt > 700) { z.colAt = now; z.base = rgb('--dfb-surface-2').map(function (v) { return v * .62; }); }
-    var cwp = Math.min(W, 460), chp = Math.min(H, 730), Q = Math.min(window.devicePixelRatio || 1, [1.5, 1.25, 1, .8][level]), pw = Math.round(cwp * Q), phh = Math.round(chp * Q), ox = W - cwp, oy = H - chp, g = z.g, l = z.l; if (z.c.width !== pw || z.c.height !== phh) { z.c.width = pw; z.c.height = phh; z.c.style.width = cwp + 'px'; z.c.style.height = chp + 'px'; }
+    var cwp = Math.min(W, 460), chp = Math.min(H, 730), Q = Math.min(window.devicePixelRatio || 1, (PHONE ? [2, 1.5, 1, .8] : [1.5, 1.25, 1, .8])[level]), pw = Math.round(cwp * Q), phh = Math.round(chp * Q), ox = W - cwp, oy = H - chp, g = z.g, l = z.l; if (z.c.width !== pw || z.c.height !== phh) { z.c.width = pw; z.c.height = phh; z.c.style.width = cwp + 'px'; z.c.style.height = chp + 'px'; }
     var m = 36, L = Math.min(X - 60, S[2] ? S[0] - S[2] - m : 9e9, P[2] ? P[0] - P[2] - m : 9e9), To = Math.min(Y - 60 - m / 2, S[2] ? S[1] - S[3] - m : 9e9, P[2] ? P[1] - P[3] - m : 9e9), ax = Math.max(0, Math.floor((L - m / 2 - ox) * Q)), ay = Math.max(0, Math.floor((To - oy) * Q));
     g.viewport(0, 0, pw, phh); g.disable(g.SCISSOR_TEST); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.viewport(ax, 0, pw - ax, phh - ay);
     g.uniform1f(l.Q, Q); g.uniform1f(l.HH, phh); g.uniform2f(l.OO, ox, oy); g.uniform1f(l.T, REDUCE ? 20 : now / 1000 + 20); g.uniform1f(l.G, 1); g.uniform4f(l.O, X, Y, R, 0); g.uniform2f(l.KQ, 1 + sq * .13, 0); g.uniform3fv(l.TG, tg); g.uniform4fv(l.S, S); g.uniform4fv(l.P, P); g.uniform2f(l.KK, 46, 64); g.uniform3fv(l.AL, z.sol ? [.9, 1, 1] : [.40, .86, .80]);
@@ -984,10 +986,8 @@
     var ax = f.ax.to(open ? (REDUCE ? .35 : -.60 * Math.sin(f.ph * 1.7)) : 0, dt);
     var g = f.g, l = f.l; g.viewport(0, 0, s, s); g.uniform1i(l.X, 0); g.uniform2f(l.AN, ax, 0); g.uniform1f(l.OP, op); g.uniform1f(l.RB, R); g.uniform1f(l.Q, Q); g.uniform1f(l.WB, f.wb.to(0, dt)); g.uniform1f(l.T, T); g.uniform1f(l.G, 1); g.uniform3fv(l.L1, cur.slice(3, 6)); g.drawArrays(g.TRIANGLES, 0, 3);
   }
-  if (face && PHONE && innerWidth < 850) {      /* phones: a still picture of the ball, nothing to compute */
-    var im0 = face.querySelector('img');
-    if (im0) { im0.style.opacity = 0; face.style.setProperty('border', '0', 'important'); face.style.setProperty('box-shadow', 'inset 0 0 0 1.5px rgba(255,255,255,.5),inset 0 -14px 22px -10px rgba(84,246,216,.5),inset 0 12px 20px -12px rgba(255,255,255,.55),0 12px 24px -12px #000', 'important');
-      face.style.setProperty('background', 'radial-gradient(26% 13% at 30% 17%,rgba(255,255,255,.9),transparent),url("' + im0.getAttribute('src').replace(/[^\/]*$/, 'dfb-ball.png') + '") 100% 50%/172% auto no-repeat,radial-gradient(circle at 50% 40%,#12303f,#0a1a26)', 'important'); }
+  if (face && PHONE && innerWidth < 850) {      /* phones: made when the menu opens for the first time; every time it opens the ball shows its trick once */
+    var made = false; new MutationObserver(function () { if (!document.body.hasAttribute('sidebar-display')) return; if (!made) { made = true; initFace(); } setTimeout(function () { if (fc) { fc.wb.v = 8; fc.show = performance.now() + 4200; } }, 500); }).observe(document.body, { attributes: true, attributeFilter: ['sidebar-display'] });
   } else initFace();
 
   var last = 0, acc = 0, idle = 0, drawn = 0, scrolledAt = 0;

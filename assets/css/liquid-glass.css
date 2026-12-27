@@ -1183,5 +1183,57 @@ html #topbar-wrapper #topbar a.cht-avail:is(:hover,:focus,:active){color:var(--d
 #notification .toast-header{border:0;background:none!important;padding-bottom:0}#notification .btn-close{filter:invert(1);opacity:.75}
 #notification .toast-body,#notification .toast-body p{color:#fff!important;font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}#notification .btn-primary{border:0;border-radius:99px;padding:9px 22px;font-weight:700;color:var(--dfb-onacc)!important;background:linear-gradient(95deg,var(--dfb-accent-2),var(--dfb-accent))!important}
 .tooltip .tooltip-inner{padding:7px 13px;border-radius:99px;font:600 13px/1.3 'Plus Jakarta Sans',system-ui,sans-serif;background:#0b1b27}
+
+/* 36. Text for screen readers only. Written here too, because an older Bootstrap copy in _sass/vendors does not have it */
 .visually-hidden:not(caption){position:absolute!important}
 .visually-hidden{width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+
+/* 37. Small phones: the tools as sharp logos in glass beads, no globe */
+html.lg-grid #dfb-carousel-wrap{padding:30px 0 26px;overflow:visible}
+html.lg-grid #dfb-globe-wrap{display:none!important}
+html.lg-grid #dfb-scene{height:auto!important;perspective:none!important;contain:none!important}
+html.lg-grid #dfb-carousel{display:grid;grid-template-columns:repeat(8,1fr);gap:14px 0;width:min(100%,332px)!important;height:auto!important;transform:none!important;animation:none!important;will-change:auto!important;transform-style:flat!important}
+html.lg-grid .dfb-c-item{position:relative;left:auto;top:auto;grid-column:span 2;width:auto;height:auto;transform:none!important;transform-style:flat!important}
+html.lg-grid .dfb-c-item:nth-child(7n+2){grid-column:2/span 2}
+html.lg-grid .dfb-face{width:auto;height:auto;transform:none!important;animation:none!important}
+html.lg-grid .dfb-c-icon{position:relative;width:66px;height:66px;border:0;background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.16),rgba(255,255,255,.04) 70%);box-shadow:inset 0 0 0 1.2px rgba(255,255,255,.42),inset 0 2px 5px rgba(255,255,255,.35),inset 0 -8px 14px -8px rgba(84,246,216,.45),0 10px 18px -10px #000!important}
+html.lg-grid .dfb-c-icon img{width:52px;height:52px;will-change:auto;backface-visibility:visible;-webkit-backface-visibility:visible}
+html.lg-grid .dfb-c-icon::after{content:"";position:absolute;left:17%;top:6%;width:44%;height:20%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.75),transparent);rotate:-20deg;pointer-events:none}
+html.lg-grid .dfb-c-name{display:none}
+html.lg-grid .dfb-c-icon .preview-img{display:contents}
+/* phone menu: room above the logo, and all seven pages above the icons */
+@media(max-width:849px){#sidebar #avatar{margin-top:14px!important}}
+@media(max-width:849px) and (max-height:760px){html #sidebar ul li.nav-item{height:41px!important;min-height:0!important;margin-block:0!important;flex:0 0 auto}html #sidebar ul li.nav-item a.nav-link{height:39px!important;min-height:0!important;padding-block:.3rem!important}#sidebar .sb-rule{margin-block:9px 8px!important}}
+@media(max-width:849px) and (max-height:610px){html #sidebar ul li.nav-item{height:35px!important}html #sidebar ul li.nav-item a.nav-link{height:34px!important}}
+/* 38. Phones: About card centred, one line per role; Audit Exchange one market per row */
+.about-section .mg-ph{display:none}
+@media(max-width:599px){
+.about-section .mg-ph{display:inline}
+html .about-section .mg{padding:26px 18px 62px}
+html .about-section .mg .mg-row,html .about-section .mg .mg-row2{row-gap:22px}
+html .about-section .mg .mg-row2{margin-top:0}
+html .about-section .mg .mg-row>.mg-body{justify-self:stretch;width:auto!important;padding:0!important;text-align:center;text-wrap:balance;font-size:clamp(17px,4.9vw,20px);line-height:2.05;white-space:normal}
+html .about-section .mg .mg-row:not(.mg-row2)>.mg-pq{padding-block:24px 22px}
+html .about-section .mg .mg-row2>.mg-pq{padding:22px 0 24px;font-size:clamp(19px,6.05vw,24px)}
+html .about-section .mg .mg-row:not(.mg-row2)>.mg-pq::after{display:none}
+html .about-section .mg .mg-tag{right:auto;left:50%;transform:translateX(-50%);bottom:18px}
+.mk-head{justify-content:space-between;padding:18px 14px 8px}
+#exRoot[data-mode] .mk-grid{grid-template-columns:minmax(0,1fr);gap:0}
+#exRoot[data-mode] .mk{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 16px;align-items:center;align-content:start;padding:22px 14px}
+#exRoot[data-mode] .mk+.mk::before{display:block;left:14px;right:14px;top:0;bottom:auto;width:auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.2) 12% 88%,transparent)}
+#exRoot[data-mode] .mk::after{display:none}
+#exRoot[data-mode] .mk-top{grid-column:1/-1;gap:10px;margin:0 0 14px}
+.mk-coin{width:32px;height:32px}.mk-coin svg{width:19px;height:19px}.mk-top b{font-size:16px}
+#exRoot .mk-top small{display:block}
+.mk-ch{padding:6px 11px;gap:6px;font-size:13px;letter-spacing:0}
+#exRoot[data-mode] .mk-price{display:block;margin:0}
+#exRoot[data-mode] .mk-price strong{display:block;font-size:34px}
+#exRoot[data-mode] .mk-price span{display:block;margin-top:9px;font-size:14px;line-height:1.35}
+html .stats-ticker-section #exRoot[data-mode] .mk .stx-tc{height:78px!important;margin:0 -4px 0 7px!important}
+#exRoot[data-mode] .mk-info{grid-column:1/-1;margin-top:18px}
+.mk-m p{gap:12px;font-size:14px}.mk-m b{font-size:14px;letter-spacing:0}
+#exRoot[data-mode=markets] .mk-d{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 16px;margin-top:15px}
+.mk-d div{display:block;font-size:14px;line-height:1.45}.mk-d dd{text-align:left}
+.mk-side{padding:14px 14px 8px}
+}
+@media(max-width:350px){#exRoot .mk-head h3{font-size:16px!important}.mk-open{font-size:12.5px;gap:6px}.mk-head{gap:8px}}
