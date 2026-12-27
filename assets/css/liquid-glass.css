@@ -1183,3 +1183,5 @@ html #topbar-wrapper #topbar a.cht-avail:is(:hover,:focus,:active){color:var(--d
 #notification .toast-header{border:0;background:none!important;padding-bottom:0}#notification .btn-close{filter:invert(1);opacity:.75}
 #notification .toast-body,#notification .toast-body p{color:#fff!important;font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}#notification .btn-primary{border:0;border-radius:99px;padding:9px 22px;font-weight:700;color:var(--dfb-onacc)!important;background:linear-gradient(95deg,var(--dfb-accent-2),var(--dfb-accent))!important}
 .tooltip .tooltip-inner{padding:7px 13px;border-radius:99px;font:600 13px/1.3 'Plus Jakarta Sans',system-ui,sans-serif;background:#0b1b27}
+.visually-hidden:not(caption){position:absolute!important}
+.visually-hidden{width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
