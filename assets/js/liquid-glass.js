@@ -47,6 +47,22 @@
   var gl = cv.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'low-power' });
   if (!gl) { cv.remove(); root.classList.add('lg-off'); return; }
 
+  /* Phones and tablets allow only 8 WebGL canvases at a time and switch off the oldest one when there are more (that was the page background).
+     So there a canvas that is far off the screen gives its place back, and is built again shortly before it comes into view.
+     c: canvas, g: its context, near: the element to watch, make: builds everything on the context again */
+  var PHONE = matchMedia('(pointer:coarse)').matches || innerWidth < 850;
+  document.addEventListener('webglcontextlost', function (e) { e.target.style.visibility = 'hidden'; }, true);      /* never show the browser's broken picture */
+  document.addEventListener('webglcontextrestored', function (e) { e.target.style.visibility = ''; }, true);
+  function nap(c, g, near, make) {
+    var x = PHONE && 'IntersectionObserver' in window && g.getExtension('WEBGL_lose_context'), want = true, down = false; if (!x) return;
+    function go() { if (want && down) x.restoreContext(); else if (!want && !down && !g.isContextLost()) { c.nap = true; x.loseContext(); } }
+    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (!c.nap) return; down = true; setTimeout(go, 0); });
+    c.addEventListener('webglcontextrestored', function () { if (!c.nap) return; down = false; try { make(); } catch (e) { if (window.console) console.warn('glass canvas not rebuilt:', e.message); } c.nap = false; go(); });
+    new IntersectionObserver(function (e) { want = e[e.length - 1].isIntersecting; go(); }, { rootMargin: '300px 0px' }).observe(near);
+  }
+  window.dfbNap = nap;
+  window.addEventListener('pageshow', function (e) { if (e.persisted) setTimeout(function () { if (gl.isContextLost()) location.reload(); }, 400); });      /* back button: the background was given to another page */
+
   /* shapes and glass edge shared by the page canvas and the topbar canvas */
   var HEAD = ['#ifdef GL_FRAGMENT_PRECISION_HIGH', 'precision highp float;', '#else', 'precision mediump float;', '#endif', 'uniform float T,G;'].join('\n');
   var SHAPES = [
@@ -261,7 +277,7 @@
     var d = tb.bk[i]; if (!on) { if (d._s !== '') { d._s = ''; d.style.display = 'none'; } return; }
     var w = Math.round(r[2] * 2), h = Math.round(r[3] * 2), s = [r[0] - r[2] - o[0], r[1] - r[3] - o[1], w, h, rad].map(function (v) { return Math.round(v * 2) / 2; }).join() + still;
     if (d._s === s) return; d._s = s; d.style.cssText = 'display:block;left:' + (r[0] - r[2] - o[0]) + 'px;top:' + (r[1] - r[3] - o[1]) + 'px;width:' + w + 'px;height:' + h + 'px;border-radius:' + rad + 'px';
-    d.style.backdropFilter = d.style.webkitBackdropFilter = 'blur(' + blur + 'px) saturate(165%)' + (still && level < 2 ? bend(i, w, h, Math.min(rad, h / 2)) : '');
+    d.style.backdropFilter = d.style.webkitBackdropFilter = 'blur(' + blur + 'px) saturate(165%)' + (still && level < 2 && !PHONE ? bend(i, w, h, Math.min(rad, h / 2)) : '');
   }
   function warm() {      /* first scroll must not wait for this */
     if (!tb || !CHROMIUM || level > 1) return;
@@ -408,15 +424,20 @@
     /* the ball reads the globe's own canvas, so that one must keep its picture */
     if (globe) globe.getContext = function (t, o) { o = o || {}; o.preserveDrawingBuffer = true; return HTMLCanvasElement.prototype.getContext.call(globe, t, o); };
     var names = ['T', 'G', 'S', 'F', 'E', 'A', 'V', 'OO', 'Z', 'C', 'Q', 'RB', 'WB', 'B', 'L1', 'CE', 'DM'], pr = {};
-    try {
+    function progs() {
       [['scn', SCN, ['R', 'D', 'T', 'B', 'L1', 'L2', 'L3', 'L4']], ['bead', BEAD, names], ['ball', BALL, names]].forEach(function (x) { var l = program(g, x[1], x[2]); pr[x[0]] = { l: l, p: g.getParameter(g.CURRENT_PROGRAM) }; });
-    } catch (e) { if (window.console) console.warn('liquid logos off:', e.message); return; }
+    }
+    try { progs(); } catch (e) { if (window.console) console.warn('liquid logos off:', e.message); return; }
     function tex(unit, mip) { var t = g.createTexture(); g.activeTexture(g.TEXTURE0 + unit); g.bindTexture(g.TEXTURE_2D, t); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, mip ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, new Uint8Array(4)); return t; }
-    lg = { c: c, g: g, pr: pr, wrap: wrap, scene: scene, globe: globe, n: imgs.length, S: tex(0), F: tex(1), E: tex(2), A: tex(3, true), fS: g.createFramebuffer(), fF: g.createFramebuffer(), sw: 0, sh: 0, w: 0, h: 0, vis: false, ang: 0, speed: new Spring(20, 9), hot: -1,
+    lg = { c: c, g: g, pr: pr, wrap: wrap, scene: scene, globe: globe, n: imgs.length, sw: 0, sh: 0, w: 0, h: 0, vis: false, ang: 0, speed: new Spring(20, 9), hot: -1,
       grow: imgs.map(function () { var s = new Spring(260, 18); s.x = 0; return s; }), wob: new Spring(60, 3.2) };
     lg.wob.x = 0; lg.speed.x = 1;
-    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
-    [['S', lg.S], ['F', lg.F]].forEach(function (x, i) { g.activeTexture(g.TEXTURE0 + i); });
+    function skins() {
+      lg.S = tex(0); lg.F = tex(1); lg.E = tex(2); lg.A = tex(3, true); lg.fS = g.createFramebuffer(); lg.fF = g.createFramebuffer();
+      g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.activeTexture(g.TEXTURE1);
+    }
+    skins();
+    function gear() { progs(); skins(); lg.sw = lg.sh = lg.k = lg.gl = 0; c.width = 1; if (!left) sheet(); }
     /* all logos in one picture */
     var at = document.createElement('canvas'), x = at.getContext('2d'), left = imgs.length; at.width = 2048; at.height = 1024;
     function sheet() { g.activeTexture(g.TEXTURE3); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, at); g.generateMipmap(g.TEXTURE_2D); }
@@ -428,13 +449,14 @@
     lg.tip = document.createElement('span'); lg.tip.className = 'lg-tip'; lg.tip.setAttribute('aria-hidden', 'true');
     wrap.insertBefore(c, wrap.firstChild); wrap.appendChild(lg.tip);
     scene.addEventListener('pointerdown', function () { lg.wob.v = 9; }, { passive: true });
-    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); root.classList.remove('lg-lg'); lg = null; });
+    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (c.nap) return; root.classList.remove('lg-lg'); lg = null; });
+    nap(c, g, wrap, function () { if (lg) gear(); });
     if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { if (lg) lg.vis = e[e.length - 1].isIntersecting; }, { rootMargin: '60px 0px' }).observe(wrap); else lg.vis = true;
     root.classList.add('lg-lg');
   }
 
   function logos(now, dt) {
-    var g = lg.g, o = lg.wrap.getBoundingClientRect(), Q = Math.min(window.devicePixelRatio || 1, 1.5) * [1, .85, .72, .6][level], w = Math.round(o.width * Q), h = Math.round(o.height * Q), i;
+    var g = lg.g, o = lg.wrap.getBoundingClientRect(), Q = Math.min(window.devicePixelRatio || 1, PHONE ? 1.25 : 1.5) * [1, .85, .72, .6][level], w = Math.round(o.width * Q), h = Math.round(o.height * Q), i;
     if (!w || !h) return;
     if (lg.c.width !== w || lg.c.height !== h) { lg.c.width = w; lg.c.height = h; g.activeTexture(g.TEXTURE1); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, w, h, 0, g.RGBA, g.UNSIGNED_BYTE, null); g.bindFramebuffer(g.FRAMEBUFFER, lg.fF); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, lg.F, 0); }
     var sw = Math.ceil(W / 6), sh = Math.ceil(H / 6), T = REDUCE ? 20 : now / 1000 + 20;
@@ -709,8 +731,9 @@
     var cards = [].slice.call(grid.querySelectorAll('.mk')).filter(function (e) { return e.querySelector('.stx-tc-line'); }); if (!cards.length || cards.length > 8) return;
     var c = document.createElement('canvas'), g; c.className = 'lg-tanks'; c.setAttribute('aria-hidden', 'true');
     g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }); if (!g) return;
-    var l; try { l = program(g, TANK, ['W', 'TA', 'C', 'Q', 'HH', 'ROW', 'HOT', 'SEED', 'T', 'G']); } catch (e) { if (window.console) console.warn('liquid tanks off:', e.message); return; }
-    var x = g.createTexture(); g.bindTexture(g.TEXTURE_2D, x); [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(function (a) { g.texParameteri(g.TEXTURE_2D, a[0], a[1]); });
+    var l, TU = ['W', 'TA', 'C', 'Q', 'HH', 'ROW', 'HOT', 'SEED', 'T', 'G']; try { l = program(g, TANK, TU); } catch (e) { if (window.console) console.warn('liquid tanks off:', e.message); return; }
+    function skin() { g.bindTexture(g.TEXTURE_2D, g.createTexture()); [[g.TEXTURE_MIN_FILTER, g.NEAREST], [g.TEXTURE_MAG_FILTER, g.NEAREST], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(function (a) { g.texParameteri(g.TEXTURE_2D, a[0], a[1]); }); }
+    skin();
     tk = { c: c, g: g, l: l, grid: grid, px: new Uint8Array(NW * 8 * 4), vis: false, last: 0, acc: 0, sy: scrollY, list: cards.map(function (el, i) {
       var top = curve(el);
       var t = { w: +(el.querySelector('.stx-tc').dataset.w || .75), el: el, box: el.querySelector('.stx-tc'), dot: el.querySelector('.stx-tc-dot'), tag: el.querySelector('.stx-tc-tag'), top: top, u: new Float32Array(NW), v: new Float32Array(NW), fill: new Spring(26, 7.5), hot: new Spring(90, 14), col: [1, 1, 1], inside: false, born: 0, px: 0 };
@@ -722,7 +745,8 @@
     function kick(t, f, s, w) { if (REDUCE) return; for (var k = 0; k < NW; k++) { var q = (k - f * (NW - 1)) / w; t.v[k] += s * Math.exp(-q * q) - s * .10; } }
     var me = tk; tk.kick = kick; tkColours(); new MutationObserver(tkColours).observe(root, { attributes: true, attributeFilter: ['data-dfb-theme'] });
     grid.appendChild(c); root.classList.add('lg-tk'); window.dispatchEvent(new Event('resize'));
-    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (!tk || tk.c !== c) return; root.classList.remove('lg-tk'); tk = null; });
+    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (c.nap || !tk || tk.c !== c) return; root.classList.remove('lg-tk'); tk = null; });
+    nap(c, g, grid, function () { me.l = program(g, TANK, TU); skin(); });
     if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { me.vis = e[e.length - 1].isIntersecting; }, { rootMargin: '40px 0px' }).observe(grid); else tk.vis = true;
   }
   function tkColours() { if (tk) tk.list.forEach(function (t) { probe.style.color = ''; probe.style.color = t.el.style.getPropertyValue('--stx-accent'); var m = getComputedStyle(probe).color.match(/[\d.]+/g) || [255, 255, 255]; var c = [m[0] / 255, m[1] / 255, m[2] / 255]; t.col = c; }); }
@@ -797,12 +821,12 @@
   ].join('\n');
   function initFoot() {
     var el = document.querySelector('.ft'); if (!el) return;
-    var c = document.createElement('canvas'), g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }), l = null, tu = el.querySelector('.ft-turtle'), say = el.querySelector('.ft-say'), badge = el.querySelector('.ft-badge');
-    if (g) try { l = program(g, FOOT, ['A', 'B', 'K', 'KQ', 'Q', 'HH', 'T', 'G']); } catch (e) { l = null; if (window.console) console.warn('footer glass off:', e.message); }
+    var c = document.createElement('canvas'), g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }), l = null, tu = el.querySelector('.ft-turtle'), say = el.querySelector('.ft-say'), badge = el.querySelector('.ft-badge'), FU = ['A', 'B', 'K', 'KQ', 'Q', 'HH', 'T', 'G'];
+    if (g) try { l = program(g, FOOT, FU); } catch (e) { l = null; if (window.console) console.warn('footer glass off:', e.message); }
     c.className = 'lg-ft'; c.setAttribute('aria-hidden', 'true'); el.appendChild(c); if (l) root.classList.add('lg-fg');
-    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); pl.l = null; root.classList.remove('lg-fg'); });
+    c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (c.nap) return; pl.l = null; root.classList.remove('lg-fg'); });
     pl = { el: el, swim: el.querySelector('.ft-swim'), tu: tu, a: el.querySelector('.ft-a'), b: el.querySelector('.ft-b'), c: c, g: g, l: l, vis: !('IntersectionObserver' in window), x: 0, hop: 0, vy: 0, air: false, sp: 0, dir: 1, face: new Spring(90, 15), tilt: new Spring(140, 17), sq: new Spring(230, 11), ang: 0, lv: 0, talk: 0, w: 0 };
-    pl.face.x = 1; pl.tilt.x = pl.sq.x = 0;
+    pl.face.x = 1; pl.tilt.x = pl.sq.x = 0; if (l) nap(c, g, el, function () { if (pl.l) pl.l = program(g, FOOT, FU); });
     tu.addEventListener('click', hit);
     if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { pl.vis = e[e.length - 1].isIntersecting; }, { rootMargin: '60px 0px' }).observe(el);
     function lvl(n) { pl.lv = n; if (n) badge.textContent = n === 1 ? 'x2' : 'x4 !!'; badge.classList.toggle('on', n > 0); tu.style.setProperty('--pd', ['.95s', '.5s', '.24s'][n]); }
@@ -940,12 +964,13 @@
   ].join('\n');
   function initFace() {
     if (!face) return; var im = face.querySelector('img'), c = document.createElement('canvas'), g = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' }), l; if (!im || !g) return;
-    try { l = program(g, FACE, ['X', 'AN', 'OP', 'RB', 'Q', 'WB', 'L1', 'T', 'G']); } catch (e) { if (window.console) console.warn('logo ball off:', e.message); return; }
+    var FN = ['X', 'AN', 'OP', 'RB', 'Q', 'WB', 'L1', 'T', 'G']; try { l = program(g, FACE, FN); } catch (e) { if (window.console) console.warn('logo ball off:', e.message); return; }
     var m = new Image(); m.onload = function () {
-      g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.bindTexture(g.TEXTURE_2D, g.createTexture()); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(function (a) { g.texParameteri(g.TEXTURE_2D, a[0], a[1]); });
-      c.className = 'lg-face'; c.setAttribute('aria-hidden', 'true'); face.appendChild(c); fc = { c: c, g: g, l: l, im: m, ax: new Spring(60, 12), op: new Spring(70, 12), wb: new Spring(110, 5), hov: false, show: 0, ph: 0 }; fc.ax.x = fc.op.x = fc.wb.x = 0; root.classList.add('lg-fc');
+      function skin() { g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); g.bindTexture(g.TEXTURE_2D, g.createTexture()); [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]].forEach(function (a) { g.texParameteri(g.TEXTURE_2D, a[0], a[1]); }); }
+      skin(); c.className = 'lg-face'; c.setAttribute('aria-hidden', 'true'); face.appendChild(c); fc = { c: c, g: g, l: l, im: m, ax: new Spring(60, 12), op: new Spring(70, 12), wb: new Spring(110, 5), hov: false, show: 0, ph: 0 }; fc.ax.x = fc.op.x = fc.wb.x = 0; root.classList.add('lg-fc');
       face.addEventListener('mouseenter', function () { if (fc) { fc.hov = true; fc.wb.v = 5; } }); face.addEventListener('mouseleave', function () { if (fc) { fc.hov = false; } }); face.addEventListener('pointerdown', function () { if (!fc) return; fc.wb.v = 12; fc.show = performance.now() + 4200; }, { passive: true });
-      c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); root.classList.remove('lg-fc'); fc = null; }); if (REDUCE) logo(0, .016);
+      c.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (c.nap) return; root.classList.remove('lg-fc'); fc = null; });
+      nap(c, g, face, function () { if (fc) { fc.l = program(g, FACE, FN); skin(); c.width = 1; } }); if (REDUCE) logo(0, .016);
     }; m.src = im.getAttribute('src').replace(/[^\/]*$/, 'dfb-ball.png');
   }
   function logo(now, dt) {
@@ -959,7 +984,11 @@
     var ax = f.ax.to(open ? (REDUCE ? .35 : -.60 * Math.sin(f.ph * 1.7)) : 0, dt);
     var g = f.g, l = f.l; g.viewport(0, 0, s, s); g.uniform1i(l.X, 0); g.uniform2f(l.AN, ax, 0); g.uniform1f(l.OP, op); g.uniform1f(l.RB, R); g.uniform1f(l.Q, Q); g.uniform1f(l.WB, f.wb.to(0, dt)); g.uniform1f(l.T, T); g.uniform1f(l.G, 1); g.uniform3fv(l.L1, cur.slice(3, 6)); g.drawArrays(g.TRIANGLES, 0, 3);
   }
-  initFace();
+  if (face && PHONE && innerWidth < 850) {      /* phones: a still picture of the ball, nothing to compute */
+    var im0 = face.querySelector('img');
+    if (im0) { im0.style.opacity = 0; face.style.setProperty('border', '0', 'important'); face.style.setProperty('box-shadow', 'inset 0 0 0 1.5px rgba(255,255,255,.5),inset 0 -14px 22px -10px rgba(84,246,216,.5),inset 0 12px 20px -12px rgba(255,255,255,.55),0 12px 24px -12px #000', 'important');
+      face.style.setProperty('background', 'radial-gradient(26% 13% at 30% 17%,rgba(255,255,255,.9),transparent),url("' + im0.getAttribute('src').replace(/[^\/]*$/, 'dfb-ball.png') + '") 100% 50%/172% auto no-repeat,radial-gradient(circle at 50% 40%,#12303f,#0a1a26)', 'important'); }
+  } else initFace();
 
   var last = 0, acc = 0, idle = 0, drawn = 0, scrolledAt = 0;
   window.addEventListener('scroll', function () { scrolledAt = performance.now(); }, { passive: true });
@@ -981,23 +1010,24 @@
     for (var i = 0; i < 15; i++) cur[i] += (to[i] - cur[i]) * .08;
     /* nothing moving but the slow background: every second frame is enough */
     /* fast screens (240 Hz) do not need more than about 120 pictures a second */
-    acc += gap; if (acc < 6.5) return; var dt = Math.min(acc, 34) / 1000; acc = 0;
-    if (lg && lg.vis) { var was = stir; logos(now, dt); stir = was; }
-    if (tk && tk.vis) { tk.acc += dt; if (tk.acc > (tk.busy || tk.list.some(function (t) { return t.inside; }) ? .0125 : .024)) { var was3 = stir; tanks(now, Math.min(tk.acc, .034)); tk.acc = 0; stir = was3; } }
-    if (pl && pl.vis) { var was5 = stir; foot(now, dt); stir = was5; }
+    acc += gap; if (acc < (PHONE ? 14.5 : 6.5)) return;      /* phones: 60 a second */
+    var dt = Math.min(acc, 34) / 1000; acc = 0;
+    if (lg && lg.vis) { lg.acc = (lg.acc || 0) + dt; if (!PHONE || lg.acc > .029) { var was = stir; logos(now, Math.min(lg.acc, .04)); lg.acc = 0; stir = was; } }
+    if (tk && tk.vis) { tk.acc += dt; if (tk.acc > (tk.busy || tk.list.some(function (t) { return t.inside; }) ? (PHONE ? .029 : .0125) : (PHONE ? .037 : .024))) { var was3 = stir; tanks(now, Math.min(tk.acc, .04)); tk.acc = 0; stir = was3; } }
+    if (pl && pl.vis) { pl.acc = (pl.acc || 0) + dt; if (!PHONE || pl.acc > .029) { var was5 = stir; foot(now, Math.min(pl.acc, .04)); pl.acc = 0; stir = was5; } }
     if (fc) { fc.acc = (fc.acc || 0) + dt; if (fc.acc > .0125) { var was7 = stir; logo(now, Math.min(fc.acc, .034)); fc.acc = 0; stir = was7; } }
     if (jv) { var was6 = stir; jarvis(now, dt); stir = was6; }
     if (st && st.vis) { st.acc += dt; if (st.acc > .0125) { var was4 = stir; strings(now, Math.min(st.acc, .034)); st.acc = 0; stir = was4; } }
     if (cd) {
       if (!cd.pinAt || now - cd.pinAt > 600) { cd.pinAt = now; cd.pin = pinned(); }
       cd.acc = Math.min((cd.acc || 0) + dt, .034);
-      if (((now < cd.awake || cd.stir) && (now - moved < 900 || now - cd.last > 13)) || now - cd.last > 44 || (now - scrolledAt < 120 && now - cd.last > 14)) { var was2 = stir; stir = 0; flow(now, cd.acc); cd.acc = 0; cd.stir = stir; stir = was2; }
+      if (((now < cd.awake || cd.stir) && (now - moved < 900 || now - cd.last > 13)) || now - cd.last > (PHONE ? 66 : 44) || (now - scrolledAt < 120 && now - cd.last > 14)) { var was2 = stir; stir = 0; flow(now, cd.acc); cd.acc = 0; cd.stir = stir; stir = was2; }
     }
     /* the page glass redraws at full speed only while something on it moves; otherwise 20 times a second for the slow background.
        Scrolling alone does not need it: sidebar and top bar stay in place. */
     var near = now - moved < 500 && (mx < paneR + 90 || my < 130 || (tb && tb.sw && tb.sw.classList.contains('open')) || (cd && cd.pin && mx > box(cd.panel)[0] - box(cd.panel)[2] - 30));
     if (cd && cd.pin && now < cd.awake) stir = 1;
-    if (!stir && !near && rip.t > 1 && now - bgAt < 44) return;
+    if (!stir && !near && rip.t > 1 && now - bgAt < (PHONE ? 66 : 44)) return;
     idle = stir || near ? dt : Math.min((now - drawn) / 1000, .034); drawn = now; stir = 0; draw(now, idle);
   }
   cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); root.classList.remove('lg-on'); root.classList.add('lg-off'); });

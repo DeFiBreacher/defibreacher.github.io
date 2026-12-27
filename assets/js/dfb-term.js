@@ -43,7 +43,6 @@
     'ls -l': cmdLs,
     'cat about.txt': cmdAbout,
     'cat audits.txt': cmdAudits,
-    'cat secret.txt': cmdSecret,
     'clear': cmdClear,
     'cls': cmdClear,
     'sudo': cmdSudo,
@@ -392,7 +391,6 @@
     print('drwxr-xr-x  audits.txt', 'term-blue');
     print('drwxr-xr-x  blog/', 'term-blue');
     print('drwxr-xr-x  tools/', 'term-blue');
-    print('-rw-------  secret.txt   [ENCRYPTED]', 'term-red');
     blank();
   }
 
@@ -548,18 +546,17 @@
     var fakeHistory = [
       '1  whoami',
       '2  ls',
-      '3  cat secret.txt',
-      '4  sudo rm -rf /',
-      '5  ping defibreacher.github.io',
-      '6  nmap',
-      '7  cat about.txt',
-      '8  audits',
-      '9  hack',
-      '10 help'
+      '3  sudo rm -rf /',
+      '4  ping defibreacher.github.io',
+      '5  nmap',
+      '6  cat about.txt',
+      '7  audits',
+      '8  hack',
+      '9  help'
     ];
     fakeHistory.forEach(function (l) { print('  ' + l, 'term-dim'); });
     /* then what you typed yourself */
-    cmdHistory.slice().reverse().forEach(function (c, i) { print('  ' + (i + 11) + ' ' + c, 'term-white'); });
+    cmdHistory.slice().reverse().forEach(function (c, i) { print('  ' + (i + 10) + ' ' + c, 'term-white'); });
     blank();
   }
 
@@ -613,13 +610,6 @@
   function cmdUptime() { print('up ' + uptimeStr() + ', 1 user, load average: 0.13, 0.37, 13.37', ''); }
 
   function cmdEcho(t) { print(t || '', 'term-white'); }
-
-  function cmdSecret() {
-    blank();
-    print('cat: secret.txt: Permission denied', 'term-red');
-    print('  [ENCRYPTED] it\'s not here. it was never here. 👀', 'term-dim');
-    blank();
-  }
 
   function cmdCd(arg) {
     arg = (arg || '~').replace(/^\/|\/$/g, '') || '~';
